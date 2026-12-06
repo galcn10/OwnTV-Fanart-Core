@@ -5835,6 +5835,7 @@
 1	json	core/src/main/java/tv/own/owntv/core/sports/TennisPhotos.kt	tournaments
 1	technical	core/src/main/java/tv/own/owntv/core/sports/Venues.kt	a
 1	technical	core/src/main/java/tv/own/owntv/core/sports/Venues.kt	free
+1	technical	core/src/main/java/tv/own/owntv/core/sports/Venues.kt	groups
 1	technical	core/src/main/java/tv/own/owntv/core/sports/Venues.kt	https://
 1	technical	core/src/main/java/tv/own/owntv/core/sports/Venues.kt	https://raw.githubusercontent.com/galcn10/owntv-sports-data/main/broadcasters.json
 1	technical	core/src/main/java/tv/own/owntv/core/sports/Venues.kt	https://raw.githubusercontent.com/galcn10/owntv-sports-data/main/venue_photos.json

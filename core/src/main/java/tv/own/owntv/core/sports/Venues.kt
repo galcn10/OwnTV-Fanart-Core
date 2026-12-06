@@ -59,7 +59,14 @@ object Venues {
             version.value++
         }
         runCatching {
-            val leagues = JSONObject(fetch(BROADCASTERS_URL)).optJSONObject("leagues") ?: return@runCatching
+            val doc = JSONObject(fetch(BROADCASTERS_URL))
+            doc.optJSONObject("groups")?.let { g ->
+                groups = g.keys().asSequence().flatMap { name ->
+                    val list = g.optJSONArray(name)
+                    (0 until (list?.length() ?: 0)).map { list!!.optString(it).uppercase() to name.uppercase() }
+                }.toMap()
+            }
+            val leagues = doc.optJSONObject("leagues") ?: return@runCatching
             broadcasters = leagues.keys().asSequence().associateWith { slug ->
                 val countries = leagues.optJSONObject(slug)
                 countries?.keys()?.asSequence()?.mapNotNull { c ->
@@ -93,8 +100,18 @@ object Venues {
     /** The photo of where [match] is played. */
     fun photoOf(match: Match): VenuePhoto? = photoOf(of(match))
 
-    /** Who shows [leagueSlug] in [country] (ISO code), or null when the file says nothing for it. */
-    fun rights(leagueSlug: String, country: String): Rights? = broadcasters[leagueSlug]?.get(country.uppercase())
+    /** Country (ISO code) -> the group the file lists it in ("SA": Spanish-speaking South America, "CA": Central America). */
+    @Volatile private var groups: Map<String, String> = emptyMap()
+
+    /**
+     * Who shows [leagueSlug] in [country] (an ISO code, or a group's own name): the country's own entry, else its
+     * group's; null when the file says nothing for either.
+     */
+    fun rights(leagueSlug: String, country: String): Rights? {
+        val league = broadcasters[leagueSlug] ?: return null
+        val c = country.uppercase()
+        return league[c] ?: groups[c]?.let { league[it] }
+    }
 
     private fun fold(text: String): String =
         java.text.Normalizer.normalize(text.trim(), java.text.Normalizer.Form.NFD)
