@@ -1,5 +1,6 @@
 package tv.own.owntv.core.metadata
 
+import kotlinx.coroutines.launch
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -79,7 +80,29 @@ class MetadataRepository(
      */
     private fun MetadataCacheEntity.isShowable(): Boolean = !MetadataCast.isLegacyFormat(castJson)
 
-    private fun MetadataCacheEntity.isUsable(): Boolean = isShowable() && !trailerWorthRechecking() && !MetadataCast.lacksCrew(castJson)
+    private fun MetadataCacheEntity.isUsable(): Boolean =
+        (isShowable() && !trailerWorthRechecking()).also { if (it) refreshCrewLater(this) }
+
+    // glcn: a row from before directors and creators were kept is still served at once (its pictures and cast are
+    // fine) and fetched again quietly behind, one title at a time — refetching them in place made a whole library
+    // wait on TMDB after the update, and Home's and the guide's pictures with it.
+    private val crewScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
+    private val crewGate = kotlinx.coroutines.sync.Semaphore(1)
+    private val crewAsked = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    private fun refreshCrewLater(row: MetadataCacheEntity) {
+        if (row.tmdbId <= 0 || !MetadataCast.lacksCrew(row.castJson) || !crewAsked.add(row.key)) return
+        crewScope.launch {
+            crewGate.withPermit {
+                kotlinx.coroutines.delay(CREW_REFRESH_GAP_MS)
+                runCatching {
+                    val lang = currentLang()
+                    if (row.type == TYPE_TV) fetchAndCacheTv(row.tmdbId, lang, fallback = null, force = true)
+                    else if (row.type == TYPE_MOVIE) fetchAndCache(row.tmdbId, lang, force = true)
+                }
+            }
+        }
+    }
 
     /**
      * glcn: a title saved without a trailer is asked again — once, for the rows saved before trailers were
@@ -795,6 +818,7 @@ class MetadataRepository(
     companion object {
         private const val TAG = "MetadataRepository"
         private const val TYPE_MOVIE = "movie"
+        private const val CREW_REFRESH_GAP_MS = 300L
         private const val TYPE_TV = "tv"
         private const val TYPE_EPISODE = "episode"
 
