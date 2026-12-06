@@ -720,7 +720,7 @@ class HomeFeedReader(
         return out
     }
 
-    private inline fun <T> List<T>.inOrderOf(ids: List<Long>, id: (T) -> Long): List<T> {
+    private fun <T> List<T>.inOrderOf(ids: List<Long>, id: (T) -> Long): List<T> {
         val rank = HashMap<Long, Int>(ids.size * 2).apply { ids.forEachIndexed { i, v -> put(v, i) } }
         return sortedBy { rank[id(it)] ?: Int.MAX_VALUE }
     }
