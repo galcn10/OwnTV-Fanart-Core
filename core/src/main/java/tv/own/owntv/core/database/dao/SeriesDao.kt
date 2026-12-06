@@ -167,6 +167,17 @@ interface SeriesDao {
     @Query("SELECT * FROM series WHERE sourceId IN (:sourceIds) AND addedAt IS NOT NULL ORDER BY addedAt DESC, id DESC LIMIT :limit")
     suspend fun recentlyAdded(sourceIds: List<Long>, limit: Int): List<SeriesEntity>
 
+    /**
+     * glcn: the same order as [recentlyAdded], ids only, one page at a time after (beforeAt, beforeId). Home walks it past
+     * hidden categories: a world list filtered to one country had its newest hundred all in hidden groups, and the row
+     * came out empty.
+     */
+    @Query(
+        "SELECT id, categoryId, addedAt FROM series WHERE sourceId IN (:sourceIds) AND addedAt IS NOT NULL " +
+            "AND (addedAt < :beforeAt OR (addedAt = :beforeAt AND id < :beforeId)) ORDER BY addedAt DESC, id DESC LIMIT :limit",
+    )
+    suspend fun recentlyAddedKeys(sourceIds: List<Long>, beforeAt: Long, beforeId: Long, limit: Int): List<RecentAddedKey>
+
     @Query("SELECT * FROM series WHERE sourceId IN (:sourceIds) ORDER BY addedAt DESC, sortOrder DESC, id DESC")
     fun pagingAllDateAdded(sourceIds: List<Long>): PagingSource<Int, SeriesEntity>
 

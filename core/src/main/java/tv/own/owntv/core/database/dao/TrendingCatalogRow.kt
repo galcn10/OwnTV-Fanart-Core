@@ -21,3 +21,10 @@ data class SeriesSeasonCountRow(
     val seriesId: Long,
     val seasonCount: Int,
 )
+
+/** glcn: the newest rows of a playlist, only what is needed to skip hidden categories before reading whole rows. */
+data class RecentAddedKey(
+    val id: Long,
+    val categoryId: Long?,
+    val addedAt: Long,
+)

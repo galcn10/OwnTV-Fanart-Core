@@ -18,6 +18,7 @@ import tv.own.owntv.core.database.dao.MovieDao
 import tv.own.owntv.core.database.dao.ProfileDao
 import tv.own.owntv.core.database.dao.SeriesDao
 import tv.own.owntv.core.database.dao.SourceDao
+import tv.own.owntv.core.database.dao.RecentAddedKey
 import tv.own.owntv.core.database.dao.TrendingDao
 import tv.own.owntv.core.database.entity.ChannelEntity
 import tv.own.owntv.core.database.entity.ContentOrderEntity
@@ -342,7 +343,8 @@ class HomeFeedReader(
             }
             val recentMoviesAsync = async {
                 if ((HomeRow.RECENT_MOVIES !in config.visibleOrder && HomeRow.FEATURED !in config.visibleOrder) || movieIds.isEmpty()) emptyList()
-                else movieDao.recentlyAdded(movieIds.toList(), RECENT_VOD_ROW_LIMIT * 3)
+                else visibleRecent(hidden.movieCats, RECENT_VOD_ROW_LIMIT * 3) { at, id, n -> movieDao.recentlyAddedKeys(movieIds.toList(), at, id, n) }
+                    .let { ids -> if (ids.isEmpty()) emptyList() else movieDao.getByIds(ids).inOrderOf(ids) { it.id } }
                     .filterNot { CustomizeKeys.movie(it) in hidden.movie.hiddenItems || (it.categoryId != null && it.categoryId in hidden.movieCats) }
                     // glcn: a film already watched (its ✓) is no longer news for this row.
                     .let { films ->
@@ -354,7 +356,8 @@ class HomeFeedReader(
             }
             val recentSeriesAsync = async {
                 if ((HomeRow.RECENT_SERIES !in config.visibleOrder && HomeRow.FEATURED !in config.visibleOrder) || seriesIds.isEmpty()) emptyList()
-                else seriesDao.recentlyAdded(seriesIds.toList(), RECENT_VOD_ROW_LIMIT * 2)
+                else visibleRecent(hidden.seriesCats, RECENT_VOD_ROW_LIMIT * 2) { at, id, n -> seriesDao.recentlyAddedKeys(seriesIds.toList(), at, id, n) }
+                    .let { ids -> if (ids.isEmpty()) emptyList() else seriesDao.getSeriesByIds(ids).inOrderOf(ids) { it.id } }
                     .filterNot { CustomizeKeys.series(it) in hidden.series.hiddenItems || (it.categoryId != null && it.categoryId in hidden.seriesCats) }
                     .take(RECENT_VOD_ROW_LIMIT)
             }
@@ -690,6 +693,38 @@ class HomeFeedReader(
         }
     }
 
+    /**
+     * glcn: the ids of the newest items outside [hiddenCats], newest first, at most [want]. Reads ids a page at a time
+     * (never whole rows) and stops after [RECENT_SCAN_LIMIT]: hidden categories used to be dropped only after taking the
+     * newest few dozen, so a list whose latest additions were all in hidden groups showed no row at all.
+     */
+    private suspend fun visibleRecent(
+        hiddenCats: Set<Long>,
+        want: Int,
+        page: suspend (beforeAt: Long, beforeId: Long, limit: Int) -> List<RecentAddedKey>,
+    ): List<Long> {
+        val out = ArrayList<Long>(want)
+        var beforeAt = Long.MAX_VALUE
+        var beforeId = Long.MAX_VALUE
+        var scanned = 0
+        while (out.size < want && scanned < RECENT_SCAN_LIMIT) {
+            val rows = page(beforeAt, beforeId, RECENT_SCAN_PAGE)
+            for (row in rows) {
+                if (row.categoryId == null || row.categoryId !in hiddenCats) out += row.id
+                if (out.size >= want) break
+            }
+            if (rows.size < RECENT_SCAN_PAGE) break
+            scanned += rows.size
+            rows.last().let { beforeAt = it.addedAt; beforeId = it.id }
+        }
+        return out
+    }
+
+    private inline fun <T> List<T>.inOrderOf(ids: List<Long>, id: (T) -> Long): List<T> {
+        val rank = HashMap<Long, Int>(ids.size * 2).apply { ids.forEachIndexed { i, v -> put(v, i) } }
+        return sortedBy { rank[id(it)] ?: Int.MAX_VALUE }
+    }
+
     private fun isChannelHidden(ch: ChannelEntity, h: HiddenState): Boolean =
         CustomizeKeys.channel(ch) in h.live.hiddenItems || (ch.categoryId != null && ch.categoryId in h.liveCats)
 
@@ -905,6 +940,8 @@ private const val HALF_HOUR_MS = 30 * 60_000L
 private const val RECENT_LIVE_ROW_LIMIT = 20
 private const val FAVORITE_VOD_ROW_LIMIT = 50
 private const val RECENT_VOD_ROW_LIMIT = 30
+private const val RECENT_SCAN_PAGE = 500
+private const val RECENT_SCAN_LIMIT = 20_000
 private const val SPORTS_ROW_LIMIT = 20
 private const val TONIGHT_LIMIT = 24
 private const val STARTING_SOON_MS = 30 * 60_000L

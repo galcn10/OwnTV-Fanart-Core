@@ -13,6 +13,7 @@ import kotlinx.coroutines.sync.withPermit
 import tv.own.owntv.core.database.dao.MovieDao
 import tv.own.owntv.core.database.dao.SeriesDao
 import tv.own.owntv.core.database.dao.SourceDao
+import tv.own.owntv.core.database.dao.TrendingCatalogRow
 import tv.own.owntv.core.database.dao.TrendingDao
 import tv.own.owntv.core.database.entity.TrendingAttemptStatus
 import tv.own.owntv.core.database.entity.TrendingItemEntity
@@ -41,7 +42,19 @@ class TrendingRepository(
     private val settings: SettingsRepository,
     private val seriesRepository: SeriesRepository,
     private val schedule: TrendingScheduleStore,
+    private val customize: tv.own.owntv.core.customize.CustomizationStore,
+    private val categoryDao: tv.own.owntv.core.database.dao.CategoryDao,
 ) {
+    /** glcn: categories of [sourceId] that every profile using it has hidden (one profile that shows a group keeps it). */
+    private suspend fun hiddenEverywhere(sourceId: Long, profileIds: List<Long>, type: MediaType): Set<Long> = runCatching {
+        if (profileIds.isEmpty()) return@runCatching emptySet<Long>()
+        val hiddenKeys = profileIds.map { customize.observe(it, type).first().hiddenCategories }
+        if (hiddenKeys.any { it.isEmpty() }) return@runCatching emptySet<Long>()
+        categoryDao.observe(listOf(sourceId), type).first()
+            .filter { c -> tv.own.owntv.core.customize.CustomizeKeys.category(c).let { k -> hiddenKeys.all { k in it } } }
+            .mapTo(HashSet()) { it.id }
+    }.getOrDefault(emptySet())
+
     suspend fun recordUnexpectedFailure(sourceId: Long): TrendingRefreshOutcome.PreservedFailure =
         preserveFailure(
             sourceId = sourceId,
@@ -67,7 +80,8 @@ class TrendingRepository(
         val config = settings.metadataConfig()
         if (!config.enabled) return TrendingRefreshOutcome.SkippedProviderMode
         val source = sourceDao.getById(sourceId) ?: return TrendingRefreshOutcome.SourceMissing
-        val trendingVisible = sourceDao.profileIdsForSource(sourceId).any { profileId ->
+        val profileIds = sourceDao.profileIdsForSource(sourceId)
+        val trendingVisible = profileIds.any { profileId ->
             settings.homeConfig(profileId).first().anyTrendingVisible
         }
         if (!trendingVisible) return TrendingRefreshOutcome.SkippedHidden
@@ -199,6 +213,13 @@ class TrendingRepository(
             Log.i(TAG, "sourceId=$sourceId provider metadata backfilled movies=$backfilledMovies series=$backfilledSeries ms=$preparationMs")
         }
 
+        // glcn: a title is matched only against categories some profile can see. A world list filtered to one country
+        // kept matching the foreign copies (hidden groups); Home then dropped them and the row came out empty.
+        val skipMovieCats = if (enabled.movies) hiddenEverywhere(sourceId, profileIds, MediaType.MOVIE) else emptySet()
+        val skipSeriesCats = if (enabled.series) hiddenEverywhere(sourceId, profileIds, MediaType.SERIES) else emptySet()
+        fun List<TrendingCatalogRow>.visible(skip: Set<Long>) =
+            if (skip.isEmpty()) this else filter { it.categoryId == null || it.categoryId !in skip }
+
         var movieMatchCount = 0
         var seriesMatchCount = 0
 
@@ -210,8 +231,10 @@ class TrendingRepository(
                 mediaType = MediaType.MOVIE,
                 preferredLanguage = config.resolvedLanguage,
                 limit = TrendingMatcher.MAX_PER_MEDIA_TYPE,
-                exactLookup = { movieDao.trendingExact(sourceId, it) },
-                ftsLookup = { query, limit -> movieDao.trendingFts(sourceId, query, limit) },
+                exactLookup = { movieDao.trendingExact(sourceId, it).visible(skipMovieCats) },
+                ftsLookup = { query, limit ->
+                    movieDao.trendingFts(sourceId, query, if (skipMovieCats.isEmpty()) limit else limit * 4).visible(skipMovieCats).take(limit)
+                },
             ) { checked, match ->
                 if (match != null) movieMatchCount++
                 onProgress(
@@ -233,8 +256,10 @@ class TrendingRepository(
                 mediaType = MediaType.SERIES,
                 preferredLanguage = config.resolvedLanguage,
                 limit = target,
-                exactLookup = { seriesDao.trendingExact(sourceId, it) },
-                ftsLookup = { query, limit -> seriesDao.trendingFts(sourceId, query, limit) },
+                exactLookup = { seriesDao.trendingExact(sourceId, it).visible(skipSeriesCats) },
+                ftsLookup = { query, limit ->
+                    seriesDao.trendingFts(sourceId, query, if (skipSeriesCats.isEmpty()) limit else limit * 4).visible(skipSeriesCats).take(limit)
+                },
             ) { checked, match ->
                 if (match != null) seriesMatchCount++
                 onProgress(

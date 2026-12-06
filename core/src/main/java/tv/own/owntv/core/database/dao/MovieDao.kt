@@ -68,6 +68,17 @@ interface MovieDao {
     @Query("SELECT * FROM movies WHERE sourceId IN (:sourceIds) AND addedAt IS NOT NULL ORDER BY addedAt DESC, id DESC LIMIT :limit")
     suspend fun recentlyAdded(sourceIds: List<Long>, limit: Int): List<MovieEntity>
 
+    /**
+     * glcn: the same order as [recentlyAdded], ids only, one page at a time after (beforeAt, beforeId). Home walks it past
+     * hidden categories: a world list filtered to one country had its newest hundred all in hidden groups, and the row
+     * came out empty.
+     */
+    @Query(
+        "SELECT id, categoryId, addedAt FROM movies WHERE sourceId IN (:sourceIds) AND addedAt IS NOT NULL " +
+            "AND (addedAt < :beforeAt OR (addedAt = :beforeAt AND id < :beforeId)) ORDER BY addedAt DESC, id DESC LIMIT :limit",
+    )
+    suspend fun recentlyAddedKeys(sourceIds: List<Long>, beforeAt: Long, beforeId: Long, limit: Int): List<RecentAddedKey>
+
     @Query("SELECT * FROM movies WHERE id IN (:ids)")
     suspend fun getByIds(ids: List<Long>): List<MovieEntity>
 
