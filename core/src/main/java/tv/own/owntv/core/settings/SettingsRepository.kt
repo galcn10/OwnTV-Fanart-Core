@@ -1217,7 +1217,7 @@ class SettingsRepository(private val context: Context, private val localeStore: 
 
     /** glcn: Home's layout — 0 classic (top corner), 1 cinema (full screen, rows below), 2 panel (full screen, info at the side), 3 dock (title over its picture, glass dock with tabs). */
     val homeBackdropStyle: Flow<Int> = prefsFlow { it[Keys.GLCN_HOME_BACKDROP] ?: 0 }
-    suspend fun setHomeBackdropStyle(style: Int) { context.dataStore.edit { it[Keys.GLCN_HOME_BACKDROP] = style.coerceIn(0, 3) } }
+    suspend fun setHomeBackdropStyle(style: Int) { context.dataStore.edit { it[Keys.GLCN_HOME_BACKDROP] = style.coerceIn(0, 5) } } // 4–5: the beta's layouts on trial
 
     /** glcn: seasonal touches — 0 off, 1 details only, 2 details and small animations. */
     val seasonMode: Flow<Int> = prefsFlow { it[Keys.GLCN_SEASON_MODE] ?: 0 }
