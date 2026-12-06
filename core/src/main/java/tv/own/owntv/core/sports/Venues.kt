@@ -49,8 +49,59 @@ object Venues {
             }
             version.value++
         }.onFailure { readAt = now - REFRESH_MS + RETRY_MS }
+        runCatching {
+            val list = JSONObject(fetch(PHOTOS_URL)).optJSONObject("photos") ?: return@runCatching
+            photos = list.keys().asSequence().mapNotNull { key ->
+                val o = list.optJSONObject(key) ?: return@mapNotNull null
+                val url = o.optString("u").takeIf { it.startsWith("https://") } ?: return@mapNotNull null
+                key to VenuePhoto(url, o.optString("a"), o.optString("l"))
+            }.toMap()
+            version.value++
+        }
+        runCatching {
+            val leagues = JSONObject(fetch(BROADCASTERS_URL)).optJSONObject("leagues") ?: return@runCatching
+            broadcasters = leagues.keys().asSequence().associateWith { slug ->
+                val countries = leagues.optJSONObject(slug)
+                countries?.keys()?.asSequence()?.mapNotNull { c ->
+                    val o = countries.optJSONObject(c) ?: return@mapNotNull null
+                    fun names(k: String) = o.optJSONArray(k)?.let { a -> (0 until a.length()).map { a.optString(it) }.filter { it.isNotBlank() } }.orEmpty()
+                    c.uppercase() to Rights(names("pay"), names("free"))
+                }?.toMap().orEmpty()
+            }
+            version.value++
+        }
     }
 
+    /** glcn: a photo of a venue on Wikimedia Commons — its 1280-px picture, its author and its licence. */
+    data class VenuePhoto(val url: String, val author: String, val licence: String) {
+        /** "Foto: author · CC BY-SA 4.0" — what the picture must carry. */
+        val credit: String get() = listOf(author, licence).filter { it.isNotBlank() }.joinToString(" · ")
+    }
+
+    /** glcn: who shows a competition in one country: where every match or most are ([pay]), and free-to-air ([free]). */
+    data class Rights(val pay: List<String>, val free: List<String>)
+
+    @Volatile private var photos: Map<String, VenuePhoto> = emptyMap()
+    @Volatile private var broadcasters: Map<String, Map<String, Rights>> = emptyMap()
+
+    /** The photo of the venue called [venue] ("Riyadh Air Metropolitano, Madrid, Spain"): matched on its name before the comma. */
+    fun photoOf(venue: String?): VenuePhoto? {
+        if (venue.isNullOrBlank() || photos.isEmpty()) return null
+        return photos[fold(venue.substringBefore(','))]
+    }
+
+    /** The photo of where [match] is played. */
+    fun photoOf(match: Match): VenuePhoto? = photoOf(of(match))
+
+    /** Who shows [leagueSlug] in [country] (ISO code), or null when the file says nothing for it. */
+    fun rights(leagueSlug: String, country: String): Rights? = broadcasters[leagueSlug]?.get(country.uppercase())
+
+    private fun fold(text: String): String =
+        java.text.Normalizer.normalize(text.trim(), java.text.Normalizer.Form.NFD)
+            .filter { Character.getType(it) != Character.NON_SPACING_MARK.toInt() }.lowercase()
+
+    private const val PHOTOS_URL = "https://raw.githubusercontent.com/galcn10/owntv-sports-data/main/venue_photos.json"
+    private const val BROADCASTERS_URL = "https://raw.githubusercontent.com/galcn10/owntv-sports-data/main/broadcasters.json"
     private const val URL = "https://raw.githubusercontent.com/galcn10/owntv-sports-data/main/venues.json"
     private const val REFRESH_MS = 12 * 3_600_000L
     private const val RETRY_MS = 10 * 60_000L
