@@ -149,14 +149,17 @@ object CrashRecorder {
         if (exits.isEmpty()) return null
         val stamp = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US)
         buildString {
-            exits.forEachIndexed { i, e ->
+            var tracedSoFar = 0
+            exits.forEach { e ->
                 appendLine("[${stamp.format(java.util.Date(e.timestamp))}] ${reasonName(e.reason)}" +
                     " · ${if (e.importance <= android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND) "foreground" else "background"}" +
                     " · pss ${e.pss / 1024} MB · rss ${e.rss / 1024} MB")
                 e.description?.takeIf { it.isNotBlank() }?.let { appendLine("  ${it.take(300)}") }
                 // The threads at the moment of a freeze, or the native backtrace: only for the most recent ones.
                 val traced = e.reason == android.app.ApplicationExitInfo.REASON_ANR || e.reason == android.app.ApplicationExitInfo.REASON_CRASH_NATIVE
-                if (traced && i < 2) runCatching {
+                // glcn: the two most recent freezes or native crashes, wherever they sit: a freeze followed by two
+                // "closed by user" lines (the person closing the app after it) used to lose its threads.
+                if (traced && tracedSoFar++ < 2) runCatching {
                     e.traceInputStream?.bufferedReader()?.useLines { lines ->
                         val picked = if (e.reason == android.app.ApplicationExitInfo.REASON_ANR) anrDigest(lines.toList())
                             else lines.take(TRACE_LINES).toList()
