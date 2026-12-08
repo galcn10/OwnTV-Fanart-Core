@@ -138,6 +138,8 @@ private const val MAX_SPARES = 8192
 
 val ChannelEntity.displayLogoUrl: String?
     get() {
+        // glcn: a logo the user chose for this channel comes before the guide's and the playlist's.
+        ChannelLogoOverrides.of(this)?.let { return it.also { u -> ChannelLogoUrls.note(u) } }
         val epg = EpgLogoStore.iconFor(this)
         val own = logoUrl?.takeIf { it.isNotBlank() }
         // glcn: when the playlist's own logo is the one shown, a guide's icon for the channel is kept beside it, so a
