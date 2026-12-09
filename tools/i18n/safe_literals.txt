@@ -3992,6 +3992,7 @@
 1	preference-key	core/src/main/java/tv/own/owntv/core/repository/SourceGlcnPrefs.kt	.warned
 1	preference-key	core/src/main/java/tv/own/owntv/core/repository/SourceGlcnPrefs.kt	disabled
 1	preference-key	core/src/main/java/tv/own/owntv/core/repository/SourceGlcnPrefs.kt	glcn_sources
+1	preference-key	core/src/main/java/tv/own/owntv/core/repository/SourceGlcnPrefs.kt	order
 1	technical	core/src/main/java/tv/own/owntv/core/repository/SourceRepository.kt	Cancelled
 1	technical	core/src/main/java/tv/own/owntv/core/repository/SourceRepository.kt	Failed
 1	log	core/src/main/java/tv/own/owntv/core/repository/SourceRepository.kt	SourceRepository
