@@ -51,7 +51,9 @@ fun activeProfileSources(
             } else {
                 combine(
                     // glcn: a playlist switched off in Playlists is left out everywhere.
-                    combine(sourceDao.observeForProfile(pid), SourceGlcnPrefs.disabled) { all, off -> all.filterNot { it.id in off } },
+                    combine(sourceDao.observeForProfile(pid), SourceGlcnPrefs.disabled, SourceGlcnPrefs.order) { all, off, order ->
+                        SourceGlcnPrefs.inOrder(all.filterNot { it.id in off }, { it.id }, order)
+                    },
                     settings.defaultSourceId, settings.activeSourceSet,
                 ) { srcs, defaultId, set ->
                     val filtered = if (set.isNotEmpty() && srcs.any { it.id in set }) {

@@ -30,7 +30,11 @@ class SourceRepository(
     private val playbackPrefsDao: tv.own.owntv.core.database.dao.PlaybackPrefsDao,
     private val progressDao: tv.own.owntv.core.database.dao.ProgressDao,
 ) {
-    fun observeSources(profileId: Long): Flow<List<SourceEntity>> = sourceDao.observeForProfile(profileId)
+    fun observeSources(profileId: Long): Flow<List<SourceEntity>> =
+        // glcn: the order the user gave the playlists on the Playlists screen.
+        kotlinx.coroutines.flow.combine(sourceDao.observeForProfile(profileId), SourceGlcnPrefs.order) { all, order ->
+            SourceGlcnPrefs.inOrder(all, { it.id }, order)
+        }
 
     suspend fun getById(id: Long): SourceEntity? = sourceDao.getById(id)
 

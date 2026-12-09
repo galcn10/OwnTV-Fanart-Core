@@ -45,6 +45,33 @@ object SourceGlcnPrefs {
         bump()
     }
 
+    // ---- Order
+
+    private val _order = MutableStateFlow(readOrder())
+    /** The order the user gave the playlists (ids, first = top); playlists not in it keep their creation order, after it. */
+    val order: StateFlow<List<Long>> = _order.asStateFlow()
+
+    private fun readOrder(): List<Long> =
+        prefs()?.getString(KEY_ORDER, null).orEmpty().split(',').mapNotNull { it.toLongOrNull() }
+
+    /** [list] in the user's order; the ones without a place keep their given order, after the ordered ones. */
+    fun <T> inOrder(list: List<T>, idOf: (T) -> Long, order: List<Long> = _order.value): List<T> {
+        if (order.isEmpty()) return list
+        val rank = order.withIndex().associate { it.value to it.index }
+        return list.withIndex().sortedWith(compareBy({ rank[idOf(it.value)] ?: Int.MAX_VALUE }, { it.index })).map { it.value }
+    }
+
+    /** Moves [id] one place up or down among [shownIds] (the playlists as the screen shows them now). */
+    fun move(id: Long, up: Boolean, shownIds: List<Long>) {
+        val at = shownIds.indexOf(id)
+        val to = if (up) at - 1 else at + 1
+        if (at < 0 || to !in shownIds.indices) return
+        val next = shownIds.toMutableList().also { java.util.Collections.swap(it, at, to) }
+        prefs()?.edit()?.putString(KEY_ORDER, next.joinToString(","))?.apply()
+        _order.value = next
+        bump()
+    }
+
     // ---- Last failure
 
     fun failed(id: Long, message: String?) {
@@ -107,6 +134,7 @@ object SourceGlcnPrefs {
     }
 
     private const val KEY_DISABLED = "disabled"
+    private const val KEY_ORDER = "order"
     private const val ERR = ".err"
     private const val ERR_AT = ".errAt"
     private const val EXP = ".exp"
