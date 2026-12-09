@@ -34,6 +34,9 @@ class SourceEditor(
                 reason = "playlist_edit",
                 contentTypes = SyncContentTypes.enabledFor(edited),
                 baseItemCount = counts.channels + counts.movies + counts.series,
+                // glcn: another address or account is another catalogue. The shrink guard (more than half
+                // gone = a provider glitch) kept the old list's channels next to the new list's, doubled.
+                forcePrune = replacesCatalogue(existing, edited),
             )
         }
     }
@@ -54,6 +57,10 @@ class SourceEditor(
                 (!existing.syncSeries && edited.syncSeries)
             return scopeTurnedOn || edited.lastSyncAt == null || accountChanged(existing, edited)
         }
+
+        /** The edit points the playlist at a different address or login, so what it held before is no longer wanted. */
+        internal fun replacesCatalogue(a: SourceEntity, b: SourceEntity): Boolean =
+            a.url != b.url || a.username != b.username
 
         private fun accountChanged(a: SourceEntity, b: SourceEntity): Boolean =
             a.url != b.url || a.username != b.username || a.password != b.password ||
