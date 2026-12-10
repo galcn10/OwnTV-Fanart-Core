@@ -1653,7 +1653,8 @@ class SettingsRepository(private val context: Context, private val localeStore: 
     }
 
     /** Names of the `MainSection` browse items the user has hidden (STATIC mode). */
-    val navMenuHidden: Flow<Set<String>> = prefsFlow { it[Keys.NAV_MENU_HIDDEN] ?: emptySet() }
+    // glcn: Files (upstream's device / WebDAV / Jellyfin browser) starts hidden; it is switched on in the menu settings.
+    val navMenuHidden: Flow<Set<String>> = prefsFlow { it[Keys.NAV_MENU_HIDDEN] ?: setOf("FILES") }
 
     /** Replace the whole hidden set. Empty = all visible. */
     suspend fun setNavMenuHidden(hidden: Set<String>) {

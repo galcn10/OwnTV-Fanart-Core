@@ -52,7 +52,9 @@ class NavVisibility(
                     SettingsRepository.NavMenuMode.STATIC -> MainSection.staticVisible(hidden)
                     SettingsRepository.NavMenuMode.DYNAMIC -> contentBased
                 }
-                if (family) sections intersect MainSection.FAMILY else sections
+                // glcn: Files follows the hidden set in either mode (it starts hidden).
+                val shown = if ("FILES" in hidden) sections - MainSection.FILES else sections
+                if (family) shown intersect MainSection.FAMILY else shown
             }
         }
         .distinctUntilChanged()
