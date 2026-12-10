@@ -4,6 +4,7 @@ import io.github.peerless2012.ass.media.kt.withAssMkvSupport
 import io.github.peerless2012.ass.media.kt.withAssSupport
 import android.content.Context
 import android.view.Surface
+import androidx.core.net.toUri
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
@@ -403,7 +404,7 @@ class ExoSubtitleEngine(
      *  [fallback] = engine-fallback playback after a terminal mpv failure: no subtitle is auto-selected
      *  (pass subLang = null, subTypeIndex = -1) and errors are worded as engine failures. */
     fun start(
-        url: String, positionMs: Long, surface: Surface, subLang: String?, subTypeIndex: Int,
+        url: String, positionMs: Long, surface: Surface?, subLang: String?, subTypeIndex: Int,
         fallback: Boolean = false,
         // External subtitle files to side-load from the first prepare (engine toggle carry-over);
         // [selectExternalLabel] names the one to select, or null to attach them all unselected.
@@ -491,8 +492,10 @@ class ExoSubtitleEngine(
     }
 
     private fun buildMediaItem(url: String): MediaItem {
+        // A raw path can contain URI delimiters in its filename. Only encode filesystem paths.
         // glcn: a file on a home-network share plays through its loopback address.
-        val builder = MediaItem.Builder().setUri(tv.own.owntv.core.netshare.NetShareProxy.playable(url))
+        val uri = if (url.startsWith('/')) android.net.Uri.fromFile(java.io.File(url)) else tv.own.owntv.core.netshare.NetShareProxy.playable(url).toUri()
+        val builder = MediaItem.Builder().setUri(uri)
         // A protected item. Single-session: a film's content key does not rotate, unlike a live
         // channel's, so there is nothing to renew mid-playback.
         drmConfig?.let { builder.setDrmConfiguration(it.toMediaDrmConfiguration(multiSession = false)) }
@@ -801,7 +804,11 @@ class ExoSubtitleEngine(
                     sources,
                     androidx.media3.exoplayer.hls.HlsMediaSource.Factory(dataSource)
                         .setPlaylistParserFactory(SdrVariants.ParserFactory { true }),
-                ) { preferSdr }.setDrmSessionManagerProvider(tv.own.owntv.core.drm.InlineClearKeyDrmProvider),
+                ) { preferSdr }.setDrmSessionManagerProvider(
+                    tv.own.owntv.core.drm.InlineClearKeyDrmProvider(
+                        OkHttpDataSource.Factory(client).setUserAgent(HttpClient.DEFAULT_USER_AGENT),
+                    ),
+                ),
             )
             .setLoadControl(loadControl)
             .setTrackSelector(trackSelector)

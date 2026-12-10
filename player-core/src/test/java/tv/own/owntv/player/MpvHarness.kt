@@ -47,7 +47,14 @@ internal class FakeMpvCore : MpvCore {
     override fun destroy() { destroyed = true }
     override fun attachSurface(surface: Surface) { surfaceDetached = false }
     override fun detachSurface() { surfaceDetached = true }
-    override fun command(cmd: Array<String>) { commands += cmd.toList() }
+    /** Set to keep the next `stop` inside mpv (a core stuck in a network read) until it is counted down. */
+    @Volatile var holdStop: java.util.concurrent.CountDownLatch? = null
+    private val logObservers = CopyOnWriteArrayList<MPVLib.LogObserver>()
+
+    override fun command(cmd: Array<String>) {
+        if (cmd.firstOrNull() == "stop") holdStop?.await()
+        commands += cmd.toList()
+    }
     override fun setOptionString(name: String, value: String): Int { props[name] = value; return 0 }
     override fun getPropertyInt(property: String): Int? = (props[property] as? Number)?.toInt()
     override fun setPropertyInt(property: String, value: Int) { props[property] = value }
@@ -60,8 +67,8 @@ internal class FakeMpvCore : MpvCore {
     override fun observeProperty(property: String, format: Int) {}
     override fun addObserver(o: MPVLib.EventObserver) { observers += o }
     override fun removeObserver(o: MPVLib.EventObserver) { observers -= o }
-    override fun addLogObserver(o: MPVLib.LogObserver) {}
-    override fun removeLogObserver(o: MPVLib.LogObserver) {}
+    override fun addLogObserver(o: MPVLib.LogObserver) { logObservers += o }
+    override fun removeLogObserver(o: MPVLib.LogObserver) { logObservers -= o }
 
     // --- mpv's event thread ---------------------------------------------------------------------
 
@@ -81,13 +88,16 @@ internal class FakeMpvCore : MpvCore {
     fun property(name: String, value: Long) = onEventThread { observers.forEach { it.eventProperty(name, value) } }
 
     fun property(name: String, value: String) = onEventThread { observers.forEach { it.eventProperty(name, value) } }
+
+    /** A line of mpv's log, at "warn". */
+    fun log(text: String) = onEventThread { logObservers.forEach { it.logMessage("ffmpeg", 30, text) } }
 }
 
 /**
  * The real [OwnTVPlayer] on Robolectric, with [FakeMpvCore] cores. Time is Robolectric's paused main
  * looper: [advance] moves it, and with it every `delay` the player's main-thread coroutines wait on.
  */
-internal class MpvHarness {
+internal class MpvHarness(attachInitially: Boolean = true) {
     val app: Context = RuntimeEnvironment.getApplication()
     val cores = CopyOnWriteArrayList<FakeMpvCore>()
     val core: FakeMpvCore get() = cores.last()
@@ -117,7 +127,8 @@ internal class MpvHarness {
 
         val localeStore = LocaleStore.from(app)
         settings = SettingsRepository(app, localeStore)
-        val metadata = MetadataRepository(inert(), inert(), settings, MetadataOverrideStore(app), inert())
+        val metadata = MetadataRepository(inert(), inert(), settings, MetadataOverrideStore(app), inert(), inert(),
+            tv.own.owntv.core.jellyfin.JellyfinClient(app, okhttp3.OkHttpClient()))
         player = OwnTVPlayer(
             context = app,
             settings = settings,
@@ -132,7 +143,7 @@ internal class MpvHarness {
         )
         player.mpvFactory = { FakeMpvCore().also { cores += it } }
         idle()
-        player.attachSurface(surface)
+        if (attachInitially) player.attachSurface(surface)
         settle()
     }
 
