@@ -3061,7 +3061,7 @@ class OwnTVPlayer(
         advanceAfterNaturalEndUnchecked(localFile)
     }
 
-    private fun advanceAfterNaturalEndUnchecked(localFile: Boolean) {
+    private fun advanceAfterNaturalEndUnchecked(localFile: Boolean = currentMetaSnapshot().localFile != null) {
         val advance: () -> Unit = when {
             isAudioQueue() -> ({
                 audioQueueNext(audioOrder().filter(::queueItemAvailable), playlistIndex, _audioRepeat.value)?.let {
