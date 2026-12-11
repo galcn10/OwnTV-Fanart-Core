@@ -4945,6 +4945,12 @@
 1	log	core/src/main/java/tv/own/owntv/core/skip/TheIntroDbClient.kt	lookup failed: ${e.message}
 1	json	core/src/main/java/tv/own/owntv/core/skip/TheIntroDbClient.kt	media_not_found
 1	json	core/src/main/java/tv/own/owntv/core/skip/TheIntroDbClient.kt	total
+2	technical	core/src/main/java/tv/own/owntv/core/sports/AthletePhotos.kt	\0
+1	regex	core/src/main/java/tv/own/owntv/core/sports/AthletePhotos.kt	+
+1	regex	core/src/main/java/tv/own/owntv/core/sports/AthletePhotos.kt	[^a-z0-9 ]
+1	protocol	core/src/main/java/tv/own/owntv/core/sports/AthletePhotos.kt	https://
+1	url	core/src/main/java/tv/own/owntv/core/sports/AthletePhotos.kt	https://raw.githubusercontent.com/galcn10/owntv-sports-data/main/athletes.json
+1	json	core/src/main/java/tv/own/owntv/core/sports/AthletePhotos.kt	photos
 1	technical	core/src/main/java/tv/own/owntv/core/sports/BasketDataSource.kt	$ASOBAL_SITE/liga/calendario/$round/
 1	json	core/src/main/java/tv/own/owntv/core/sports/BasketDataSource.kt	$BASE/${league.slug}.json
 1	json	core/src/main/java/tv/own/owntv/core/sports/BasketDataSource.kt	+$diff
@@ -4963,7 +4969,7 @@
 1	json	core/src/main/java/tv/own/owntv/core/sports/BasketDataSource.kt	acb
 2	json	core/src/main/java/tv/own/owntv/core/sports/BasketDataSource.kt	as
 1	technical	core/src/main/java/tv/own/owntv/core/sports/BasketDataSource.kt	asobal
-1	json	core/src/main/java/tv/own/owntv/core/sports/BasketDataSource.kt	athlete
+2	json	core/src/main/java/tv/own/owntv/core/sports/BasketDataSource.kt	athlete
 1	json	core/src/main/java/tv/own/owntv/core/sports/BasketDataSource.kt	away
 2	json	core/src/main/java/tv/own/owntv/core/sports/BasketDataSource.kt	captain
 1	json	core/src/main/java/tv/own/owntv/core/sports/BasketDataSource.kt	captain_label
