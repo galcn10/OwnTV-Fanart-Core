@@ -406,7 +406,7 @@ internal object EspnParser {
         // The player's own photo: the feed's headshot when it carries one, else ESPN's standard path for
         // tennis (ATP and WTA alike). A photo that does not load leaves the initials showing.
         val photo = a.optJSONObject("headshot")?.optString("href")?.takeIf { it.isNotEmpty() }
-            ?: id.takeIf { sport == Sport.TENNIS && it.isNotEmpty() }?.let { TennisPhotos.of(it) ?: "https://a.espncdn.com/i/headshots/tennis/players/full/$it.png" }
+            ?: id.takeIf { sport == Sport.TENNIS && it.isNotEmpty() }?.let { TennisPhotos.of(it) ?: AthletePhotos.of(name) ?: "https://a.espncdn.com/i/headshots/tennis/players/full/$it.png" }
         return Team(
             id = id,
             // As it comes: the logo resizer forces a square and squeezes a photo that is wider than tall.

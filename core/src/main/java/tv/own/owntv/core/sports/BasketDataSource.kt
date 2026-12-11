@@ -196,6 +196,8 @@ class BasketDataSource(client: OkHttpClient) {
 
     private suspend fun feed(league: League): Feed {
         val now = System.currentTimeMillis()
+        // glcn: the players' photos (snooker) are read before the feed is, so its names find them.
+        runCatching { tv.own.owntv.core.sports.AthletePhotos.refresh { u -> withContext(Dispatchers.IO) { http.newCall(Request.Builder().url(u).build()).execute().use { r -> r.body.string() } } } }
         cache[league.slug]?.takeIf { now - it.first < CACHE_MS }?.let { return it.second }
         val body = withContext(Dispatchers.IO) {
             http.newCall(Request.Builder().url("$BASE/${league.slug}.json").build()).execute().use { r ->
@@ -219,7 +221,8 @@ class BasketDataSource(client: OkHttpClient) {
                 id = id, name = name,
                 shortName = t.optString("short").ifEmpty { name },
                 abbreviation = t.optString("abbr").takeIf { it.length in 2..5 }.orEmpty(),
-                logoUrl = t.optString("logo").takeIf { it.isNotEmpty() && it != "null" },
+                logoUrl = t.optString("logo").takeIf { it.isNotEmpty() && it != "null" }
+                    ?: if (t.optBoolean("athlete")) tv.own.owntv.core.sports.AthletePhotos.of(name) else null,
                 // glcn: a player (snooker) rather than a club.
                 isAthlete = t.optBoolean("athlete"),
                 country = t.optString("country").takeIf { it.isNotEmpty() && !t.isNull("country") },

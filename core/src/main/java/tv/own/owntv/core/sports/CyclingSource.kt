@@ -74,7 +74,7 @@ class CyclingSource(client: OkHttpClient) {
             // A rider's team goes where a tennis player's country shows; the time gap where the points would.
             RankingRow(
                 rank = r.optInt("pos", i + 1),
-                team = Team(id = name, name = name, shortName = name, isAthlete = true, country = r.optString("team").ifEmpty { null }),
+                team = Team(id = name, name = name, shortName = name, logoUrl = AthletePhotos.of(name), isAthlete = true, country = r.optString("team").ifEmpty { null }),
                 points = 0,
                 note = r.optString("gap").ifEmpty { null },
             )
@@ -127,7 +127,7 @@ class CyclingSource(client: OkHttpClient) {
                     val p = top.optJSONObject(k) ?: return@mapNotNull null
                     val rider = p.optString("name").ifEmpty { return@mapNotNull null }
                     Competitor(
-                        team = Team(id = rider, name = rider, shortName = rider, isAthlete = true, country = p.optString("team").ifEmpty { null }),
+                        team = Team(id = rider, name = rider, shortName = rider, logoUrl = AthletePhotos.of(rider), isAthlete = true, country = p.optString("team").ifEmpty { null }),
                         home = k == 0, winner = if (k == 0) true else null, score = null,
                     )
                 }
@@ -163,6 +163,8 @@ class CyclingSource(client: OkHttpClient) {
             else -> URL
         }
         val now = System.currentTimeMillis()
+        // glcn: the riders' photos are read before the feed is, so its names find them.
+        runCatching { AthletePhotos.refresh { u -> withContext(Dispatchers.IO) { http.newCall(Request.Builder().url(u).build()).execute().use { r -> r.body.string() } } } }
         cache[url]?.takeIf { now - it.first < CACHE_MS }?.let { return it.second }
         val body = withContext(Dispatchers.IO) {
             http.newCall(Request.Builder().url(url).build()).execute().use { r ->
