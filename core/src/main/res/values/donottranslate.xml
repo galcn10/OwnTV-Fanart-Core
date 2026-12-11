@@ -17,6 +17,8 @@
     <!-- The −/+ glyphs on every stepper control: mathematical symbols, identical in every language. -->
     <string name="common_stepper_minus" translatable="false">–</string>
     <string name="common_stepper_plus" translatable="false">+</string>
+    <!-- glcn: the playlist pill with several lists chosen - the first list's name and how many more ("Movistar +1"). -->
+    <string name="glcn_playlist_more" translatable="false">%1$s +%2$d</string>
     <!-- Typeface names in the font picker: proper nouns, identical in every language. -->
     <string name="settings_font_lora" translatable="false">Lora</string>
     <string name="settings_font_playfair_display" translatable="false">Playfair Display</string>
