@@ -138,7 +138,16 @@ class ProgrammeArtResolver(
      * picture) for the programme's info screen. The match (the TMDB id, or none) is kept on the device; the details
      * are kept in memory, so a film already looked at — or warmed when its channel was tuned — opens at once.
      */
-    suspend fun filmFor(title: String, categories: String?): MovieDetails? = withContext(Dispatchers.IO) {
+    suspend fun filmFor(title: String, categories: String?): MovieDetails? {
+        // glcn: a film the guide names "Title · Original title" is still a film when the feed files it under Cine —
+        // the " · " is only a series' mark when nothing else says film. Each part is tried on its own.
+        val filmFeed = FILM_KIND.containsMatchIn(categories?.let(::fold).orEmpty())
+        val names = if (filmFeed && " · " in title) title.split(" · ").map { it.trim() }.filter { it.isNotEmpty() }.distinct() else listOf(title)
+        for (name in names) filmOf(name, categories)?.let { return it }
+        return null
+    }
+
+    private suspend fun filmOf(title: String, categories: String?): MovieDetails? = withContext(Dispatchers.IO) {
         if (!worthRating(title, categories)) return@withContext null
         if (!runCatching { settings.metadataConfig().enabled }.getOrDefault(false)) return@withContext null
         if (Hint(categories, null, null, null).kind(title) == Kind.SERIES) return@withContext null
