@@ -287,7 +287,6 @@
 1	core/src/main/java/tv/own/owntv/core/metadata/ProgrammeArtResolver.kt	directo
 1	core/src/main/java/tv/own/owntv/core/metadata/ProgrammeArtResolver.kt	en directo
 1	core/src/main/java/tv/own/owntv/core/metadata/ProgrammeArtResolver.kt	w780
-2	core/src/main/java/tv/own/owntv/core/metadata/ProgrammeArtResolver.kt	·
 1	core/src/main/java/tv/own/owntv/core/metadata/TmdbProvider.kt	&api_key=
 1	core/src/main/java/tv/own/owntv/core/metadata/TmdbProvider.kt	/3/movie/
 1	core/src/main/java/tv/own/owntv/core/metadata/TmdbProvider.kt	/3/tv/

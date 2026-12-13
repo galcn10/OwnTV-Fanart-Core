@@ -3234,6 +3234,7 @@
 1	preference-key	core/src/main/java/tv/own/owntv/core/metadata/ProgrammeArtResolver.kt	glcn_programme_info_v3
 1	technical	core/src/main/java/tv/own/owntv/core/metadata/ProgrammeArtResolver.kt	glcn_programme_logo_v1
 3	technical	core/src/main/java/tv/own/owntv/core/metadata/ProgrammeArtResolver.kt	|
+4	technical	core/src/main/java/tv/own/owntv/core/metadata/ProgrammeArtResolver.kt	·
 1	regex	core/src/main/java/tv/own/owntv/core/metadata/TitleMatchScorer.kt	\\s+
 11	empty	core/src/main/java/tv/own/owntv/core/metadata/TitleNormalizer.kt	\0
 1	technical	core/src/main/java/tv/own/owntv/core/metadata/TitleNormalizer.kt	(?:\\s*(?:e|ep|episode|x)\\s*\\d{1,4})?\\s*$
