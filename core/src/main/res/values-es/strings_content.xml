@@ -926,4 +926,28 @@
         <item quantity="many">Añadir <xliff:g id="count">%1$d</xliff:g> carpetas</item>
         <item quantity="other">Añadir <xliff:g id="count">%1$d</xliff:g> carpetas</item>
     </plurals>
+    <string name="glcn_style_brasa">Brasa</string>
+    <string name="glcn_style_alba">Alba</string>
+    <string name="glcn_style_lumen_noche">Lumen Noche</string>
+    <string name="glcn_style_lumen_dia">Lumen Día</string>
+    <string name="glcn_style_atardecer">Atardecer</string>
+    <string name="glcn_style_estudio">Estudio</string>
+    <string name="glcn_style_vitrina">Vitrina</string>
+    <string name="glcn_style_pulso">Pulso</string>
+    <string name="glcn_style_neon">Neón</string>
+    <string name="glcn_style_nieve">Nieve</string>
+    <string name="glcn_style_papel">Papel</string>
+    <string name="glcn_style_arena">Arena</string>
+    <string name="glcn_style_ria_noche">Ría Noche</string>
+    <string name="glcn_style_ria_dia">Ría Día</string>
+    <string name="glcn_style_estudio_dia">Estudio Día</string>
+    <string name="glcn_style_neon_dia">Neón Día</string>
+    <string name="glcn_theme_brasa">Brasa</string>
+    <string name="glcn_theme_crepusculo">Crepúsculo</string>
+    <string name="glcn_theme_estudio">Estudio</string>
+    <string name="glcn_theme_neon">Neón</string>
+    <string name="glcn_theme_vitrina">Vitrina</string>
+    <string name="glcn_style_crepusculo">Crepúsculo</string>
+    <string name="glcn_style_oceano">Océano</string>
+    <string name="glcn_style_fanart_vivo">Fanart vivo</string>
 </resources>

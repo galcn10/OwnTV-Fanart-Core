@@ -821,30 +821,30 @@
     <string name="glcn_setup_home_cinema">The picture of what you point at fills the screen, with its details; the rows below</string>
     <string name="glcn_setup_home_dock">The title large over its picture, and a dock that rises from the bottom with one wide card and narrow ones, a tab for each row</string>
     <string name="glcn_setup_home_panel">The rows on the left and a fixed panel on the right with what you point at</string>
-    <string name="glcn_style_brasa" translatable="false">Brasa</string>
-    <string name="glcn_style_alba" translatable="false">Alba</string>
-    <string name="glcn_style_lumen_noche" translatable="false">Lumen Noche</string>
-    <string name="glcn_style_lumen_dia" translatable="false">Lumen Día</string>
-    <string name="glcn_style_atardecer" translatable="false">Atardecer</string>
-    <string name="glcn_style_estudio" translatable="false">Estudio</string>
-    <string name="glcn_style_vitrina" translatable="false">Vitrina</string>
-    <string name="glcn_style_pulso" translatable="false">Pulso</string>
-    <string name="glcn_style_neon" translatable="false">Neón</string>
-    <string name="glcn_style_nieve" translatable="false">Nieve</string>
-    <string name="glcn_style_papel" translatable="false">Papel</string>
-    <string name="glcn_style_arena" translatable="false">Arena</string>
-    <string name="glcn_style_ria_noche" translatable="false">Ría Noche</string>
-    <string name="glcn_style_ria_dia" translatable="false">Ría Día</string>
-    <string name="glcn_style_estudio_dia" translatable="false">Estudio Día</string>
-    <string name="glcn_style_neon_dia" translatable="false">Neón Día</string>
+    <string name="glcn_style_brasa">Ember</string>
+    <string name="glcn_style_alba">Dawn</string>
+    <string name="glcn_style_lumen_noche">Lumen Night</string>
+    <string name="glcn_style_lumen_dia">Lumen Day</string>
+    <string name="glcn_style_atardecer">Sunset</string>
+    <string name="glcn_style_estudio">Studio</string>
+    <string name="glcn_style_vitrina">Showcase</string>
+    <string name="glcn_style_pulso">Pulse</string>
+    <string name="glcn_style_neon">Neon</string>
+    <string name="glcn_style_nieve">Snow</string>
+    <string name="glcn_style_papel">Paper</string>
+    <string name="glcn_style_arena">Sand</string>
+    <string name="glcn_style_ria_noche">Ría Night</string>
+    <string name="glcn_style_ria_dia">Ría Day</string>
+    <string name="glcn_style_estudio_dia">Studio Day</string>
+    <string name="glcn_style_neon_dia">Neon Day</string>
     <string name="glcn_theme_ria" translatable="false">Ría</string>
-    <string name="glcn_theme_brasa" translatable="false">Brasa</string>
+    <string name="glcn_theme_brasa">Ember</string>
     <string name="glcn_theme_lumen" translatable="false">Lumen</string>
     <string name="glcn_theme_aurora" translatable="false">Aurora</string>
-    <string name="glcn_theme_crepusculo" translatable="false">Crepúsculo</string>
-    <string name="glcn_theme_estudio" translatable="false">Estudio</string>
-    <string name="glcn_theme_neon" translatable="false">Neón</string>
-    <string name="glcn_theme_vitrina" translatable="false">Vitrina</string>
+    <string name="glcn_theme_crepusculo">Twilight</string>
+    <string name="glcn_theme_estudio">Studio</string>
+    <string name="glcn_theme_neon">Neon</string>
+    <string name="glcn_theme_vitrina">Showcase</string>
     <string name="glcn_look_title">Appearance</string>
     <string name="glcn_look_desc">Three choices: the theme, when it turns light or dark, and what is behind the screens. Each theme brings its colours, its focus and its background</string>
     <string name="glcn_look_theme">Theme</string>
@@ -1126,9 +1126,9 @@
     <string name="glcn_live_banner_cine">Cinema</string>
     <string name="glcn_live_banner_lateral">Side</string>
     <string name="glcn_style_aurora" translatable="false">Aurora</string>
-    <string name="glcn_style_crepusculo" translatable="false">Crepúsculo</string>
-    <string name="glcn_style_oceano" translatable="false">Océano</string>
-    <string name="glcn_style_fanart_vivo" translatable="false">Fanart vivo</string>
+    <string name="glcn_style_crepusculo">Twilight</string>
+    <string name="glcn_style_oceano">Ocean</string>
+    <string name="glcn_style_fanart_vivo">Live fanart</string>
     <string name="glcn_style_group_outline">Outlined focus</string>
     <string name="glcn_style_group_classic">Classic</string>
     <string name="glcn_style_group_gradient">Gradients</string>
