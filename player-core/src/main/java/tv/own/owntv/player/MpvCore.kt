@@ -11,12 +11,10 @@ import dev.jdtech.mpv.MPVLib
  */
 internal interface MpvCore {
     fun init()
-    fun requestShutdown()
     fun destroy()
     fun attachSurface(surface: Surface)
     fun detachSurface()
-    val eventSource: Any get() = this
-    fun command(cmd: Array<String>): Long
+    fun command(cmd: Array<String>)
     fun setOptionString(name: String, value: String): Int
     fun getPropertyInt(property: String): Int?
     fun setPropertyInt(property: String, value: Int)
@@ -36,11 +34,9 @@ internal interface MpvCore {
 /** [MpvCore] on the engine library, one call to one call. */
 internal class LibMpvCore private constructor(private val lib: MPVLib) : MpvCore {
     override fun init() = lib.init()
-    override fun requestShutdown() = lib.requestShutdown()
     override fun destroy() = lib.destroy()
     override fun attachSurface(surface: Surface) = lib.attachSurface(surface)
     override fun detachSurface() = lib.detachSurface()
-    override val eventSource: Any get() = lib
     override fun command(cmd: Array<String>) = lib.command(cmd)
     override fun setOptionString(name: String, value: String): Int = lib.setOptionString(name, value)
     override fun getPropertyInt(property: String): Int? = lib.getPropertyInt(property)

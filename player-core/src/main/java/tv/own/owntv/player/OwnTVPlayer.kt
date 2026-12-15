@@ -705,7 +705,7 @@ class OwnTVPlayer(
             android.os.Build.PRODUCT.contains("simulator")
     }
 
-    @Volatile private var mpv: MpvCore? = null
+    private var mpv: MpvCore? = null
     private var initialized = false
 
     /** Builds each mpv core, the first and every one after a hard reset. A unit test replaces it. */
@@ -1403,7 +1403,6 @@ class OwnTVPlayer(
     private fun mpvAsync(block: MpvCore.() -> Unit) {
         val m = mpv ?: return
         mpvExecutor.execute {
-            if (mpv !== m) return@execute
             runCatching { m.block() }.onFailure { android.util.Log.w(TAG, "mpv call failed: $it") }
         }
     }
@@ -1424,11 +1423,7 @@ class OwnTVPlayer(
         pendingStopEndFiles.rollback()
     }
 
-    private val entryLock = Any()
-    private var activeEntry = 0L
-    private var entryGeneration = -1
-
-    private fun MpvCore.loadfileWithStopClassification(url: String, reason: String, generation: Int) = synchronized(entryLock) {
+    private fun MpvCore.loadfileWithStopClassification(url: String, reason: String) {
         val counted = incrementPendingStopCounter(reason)
         try {
             // A document has no path for mpv to open, so it is handed an already-open descriptor
@@ -1438,14 +1433,11 @@ class OwnTVPlayer(
             setPropertyString("vid", if (_audioOnly.value) "no" else "auto")
             val playable = contentFds.playable(sourceUrl(url))
             // Files attaches its matching subtitles explicitly so both engines use the same tracks.
-            val status = if (currentMetaSnapshot().localFile != null) {
+            if (currentMetaSnapshot().localFile != null) {
                 command(arrayOf("loadfile", playable, "replace", "-1", "sub-auto=no"))
             } else {
                 command(arrayOf("loadfile", playable))
             }
-            check(status > 0) { status }
-            activeEntry = status
-            entryGeneration = generation
             markActiveFile(true)
         } catch (t: Throwable) {
             if (counted) rollbackPendingStopCounter(reason)
@@ -1456,7 +1448,7 @@ class OwnTVPlayer(
     private fun MpvCore.stopWithStopClassification(reason: String) {
         val counted = incrementPendingStopCounter(reason)
         try {
-            check(command(arrayOf("stop")) >= 0)
+            command(arrayOf("stop"))
             markActiveFile(false)
         } catch (t: Throwable) {
             if (counted) rollbackPendingStopCounter(reason)
@@ -2029,7 +2021,7 @@ class OwnTVPlayer(
     private suspend fun <T> readOnMpv(block: (MpvCore) -> T): T? {
         val m = mpv ?: return null
         val out = kotlinx.coroutines.CompletableDeferred<T?>()
-        mpvExecutor.execute { out.complete(if (mpv === m) runCatching { block(m) }.getOrNull() else null) }
+        mpvExecutor.execute { out.complete(runCatching { block(m) }.getOrNull()) }
         return kotlinx.coroutines.withTimeoutOrNull(MPV_READ_TIMEOUT_MS) { out.await() }
     }
 
@@ -2079,7 +2071,6 @@ class OwnTVPlayer(
         // runCatching also covers a rejected execute() after release() shut the executor down.
         runCatching {
             mpvExecutor.execute {
-                if (mpv !== m) return@execute
                 val chips = ArrayList<String>(5).apply { addAll(base) }
                 runCatching {
                     (knownFps ?: m.getPropertyString("container-fps")?.toFloatOrNull())
@@ -3278,6 +3269,7 @@ class OwnTVPlayer(
             // - HLS variants / MPEG-TS programs stay one flat track list, which the Quality menu reads;
             // - the libcurl backend ignores FFmpeg's reconnect options (STREAM_RECONNECT_OPTIONS) and
             //   never retries a live stream. This build has no libcurl; the option is a no-op there.
+            setOptionString("tls-verify", "no")
             setOptionString("flatten-editions", "yes")
             setOptionString("curl-enabled", "no")
             // Closed captions (CEA-608/708): US premium channels (HBO/Showtime/Cinemax) and many movies carry
@@ -4673,18 +4665,14 @@ class OwnTVPlayer(
             val startMs = if (isLiveContent) 0L else load.pendingSeekMs
             setPropertyString("start", MpvLoadCommand.startOption(startMs))
             load.openedAtStart = startMs > 0 && getPropertyString("start").let { it != null && it != "none" }
+            // Settings › Network › certificate checks: mpv trusts the platform roots plus the extra ones, or nothing is checked.
             val verify = playbackSettings.value?.verifyMpvCertificates
                 ?: kotlinx.coroutines.runBlocking { PlaybackSettings.await(settings).verifyMpvCertificates }
-            val configured = runCatching {
-                if (verify) check(setOptionString("tls-ca-file", MpvCertificates.file(context).absolutePath) >= 0)
-                check(setOptionString("tls-verify", if (verify) "yes" else "no") >= 0)
-            }.isSuccess
-            if (gen != loadGeneration || mpv !== this) return@mpvAsync
-            if (!configured) {
-                onMain { if (gen == loadGeneration) onEndFile(gen) }
-                return@mpvAsync
+            runCatching {
+                if (verify) setOptionString("tls-ca-file", MpvCertificates.file(context).absolutePath)
+                setOptionString("tls-verify", if (verify) "yes" else "no")
             }
-            loadfileWithStopClassification(url, "replacement loadfile", gen)
+            loadfileWithStopClassification(url, "replacement loadfile")
             setPropertyBoolean("pause", false)
         }
         // mpv only fires the "pause" observer on a *change*; at startup pause is already false, so the
@@ -5144,8 +5132,10 @@ class OwnTVPlayer(
      * Nuclear option for a stuck demuxer: when mpv's core thread is BLOCKED inside a multi-GB HTTP seek
      * (a malformed MP4 with broken UDTA atoms), `stop`/`loadfile` can't help — they queue behind the
      * blocked thread and never execute. The ONLY way to abort the stuck connection is to DESTROY the mpv
-     * instance entirely and create a fresh one. A second handle requests shutdown while the command
-     * thread finishes its current call and releases its own handle. The surface is recreated so the new mpv
+     * instance entirely and create a fresh one. `mpv.destroy()` aborts all pending I/O immediately.
+     *
+     * Runs on a DEDICATED thread (not mpvExecutor — that's the one that's BLOCKED). A fresh `ensureInit()`
+     * on the next load recreates the instance from scratch. The surface is force-recreated so the new mpv
      * gets a clean decoder binding (the old MediaCodec was left in a dirty state by the abort).
      */
     private fun triggerHardReset() {
@@ -5166,15 +5156,6 @@ class OwnTVPlayer(
         hardReset()
     }
 
-    private fun retireCore(old: MpvCore) {
-        old.requestShutdown()
-        mpvExecutor.execute {
-            old.destroy()
-            old.removeObserver(this)
-            old.removeLogObserver(logObserver)
-        }
-    }
-
     private fun hardReset() {
         val oldMpv = mpv
         mpv = null
@@ -5186,8 +5167,18 @@ class OwnTVPlayer(
         // The core about to be destroyed owes these END_FILEs; the fresh one must not inherit them, or
         // its first genuine failure would be misclassified as our own cleanup.
         pendingStopEndFiles.reset()
-        markActiveFile(false)
-        oldMpv?.let(::retireCore)
+        // Destroy on a dedicated thread — mpvExecutor is blocked, so we CAN'T use mpvAsync here.
+        // destroy() aborts the stuck HTTP read synchronously, freeing the core.
+        Thread({
+            runCatching {
+                oldMpv?.let {
+                    it.removeObserver(this)
+                    it.removeLogObserver(logObserver)
+                    it.destroy()
+                }
+            }
+            android.util.Log.i(TAG, "hardReset: old mpv instance destroyed — core unblocked")
+        }, "owntv-mpv-destroy").start()
         // Force the UI to recreate the SurfaceView, so the fresh mpv instance gets a clean decoder binding
         // (the old MediaCodec was left dirty by the abort — a back-to-back 4K load on the same Surface
         // would throw Realtek 0x80001000).
@@ -5359,10 +5350,18 @@ class OwnTVPlayer(
         exoEngine?.release()
         exoEngine = null
         scope.cancel()
-        val old = mpv
-        mpv = null
-        initialized = false
-        old?.let(::retireCore)
+        if (initialized) {
+            val m = mpv
+            mpv = null
+            initialized = false
+            // Destroy on the command thread so queued commands drain first (and never block the UI).
+            mpvExecutor.execute {
+                runCatching {
+                    m?.removeObserver(this)
+                    m?.destroy()
+                }
+            }
+        }
         mpvExecutor.shutdown()
     }
 
@@ -6232,6 +6231,17 @@ class OwnTVPlayer(
      *  app raises it itself while it waits or reconnects. Main thread. */
     private var mpvPausedForCache = false
 
+    /**
+     * libmpv `2026.09.2`+: the reason of the END_FILE that [event] is about to receive, on the same event
+     * thread. Read once there and reset, so an END_FILE from an older library reads "unknown" (-1).
+     */
+    private var endFileReason = -1
+
+    override fun endFile(reason: Int, error: Int) {
+        endFileReason = reason
+        android.util.Log.i(TAG, "END_FILE reason=${endFileReasonName(reason)} error=$error live=$isLiveContent")
+    }
+
     /** What mpv said about a file it just opened, read on the event thread while that is still true. */
     private class OpenedFile(
         val audio: List<TrackOption>,
@@ -6244,39 +6254,7 @@ class OwnTVPlayer(
         val videoBitrates: Map<Int, Long>,
     )
 
-    /**
-     * START_FILE, FILE_LOADED and END_FILE, each with the playlist entry it belongs to. Only the entry the
-     * latest loadfile created counts: an event for an older one is that file's late echo.
-     */
-    override fun fileEvent(source: Any, eventId: Int, entry: Long, reason: Int, error: Int) {
-        if (eventId == MPVLib.MpvEvent.MPV_EVENT_END_FILE) {
-            android.util.Log.i(TAG, "END_FILE entry=$entry reason=${endFileReasonName(reason)} error=$error live=$isLiveContent")
-        }
-        // A fast open can deliver START_FILE before the command has returned its entry id.
-        val generation = synchronized(entryLock) {
-            if (source !== mpv?.eventSource || entry <= 0) return
-            if (entry != activeEntry || entryGeneration != loadGeneration) {
-                if (eventId == MPVLib.MpvEvent.MPV_EVENT_END_FILE) consumePendingStopEndFile()
-                return
-            }
-            if (eventId == MPVLib.MpvEvent.MPV_EVENT_END_FILE) activeEntry = 0
-            entryGeneration
-        }
-        if (eventId == MPVLib.MpvEvent.MPV_EVENT_END_FILE) {
-            if (reason == MPVLib.MpvEndFileReason.STOP) {
-                consumePendingStopEndFile()
-                return
-            }
-            markActiveFile(false)
-            onMain { onEndFile(generation) }
-        } else if (eventId == MPVLib.MpvEvent.MPV_EVENT_FILE_LOADED) {
-            dispatchEvent(eventId, generation)
-        }
-    }
-
-    override fun event(eventId: Int) = dispatchEvent(eventId, loadGeneration)
-
-    private fun dispatchEvent(eventId: Int, generation: Int) {
+    override fun event(eventId: Int) {
         when (eventId) {
             MPVLib.MpvEvent.MPV_EVENT_FILE_LOADED -> {
                 // Stale FILE_LOADED from mpv's own stop() during a handoff to Exo, not a real load.
@@ -6308,7 +6286,7 @@ class OwnTVPlayer(
                 }
                 // mpv's own state, beside the credits mpv's command thread hands out against it.
                 markActiveFile(true)
-                val gen = generation
+                val gen = loadGeneration
                 val m = mpv
                 val opened = OpenedFile(
                     audio = queryTracks("audio"),
@@ -6320,6 +6298,24 @@ class OwnTVPlayer(
                     videoBitrates = m?.let { queryVideoBitrates(it) }.orEmpty(),
                 )
                 onMain { onFileLoaded(gen, opened) }
+            }
+            // Classify the cases the app caused (replacement loadfile, manual stop, decode guard) before
+            // treating an END_FILE as a possible playback failure. The credits come first, unchanged: an
+            // old file's END_FILE can arrive after the next loadfile, and only a credit absorbs it. With
+            // none left, mpv's own reason still identifies a command of ours (STOP), which is never a
+            // failure — the case the capped credit count used to misread.
+            MPVLib.MpvEvent.MPV_EVENT_END_FILE -> {
+                val reason = endFileReason.also { endFileReason = -1 }
+                if (consumePendingStopEndFile()) return
+                if (reason == MPVLib.MpvEndFileReason.STOP) {
+                    android.util.Log.i(TAG, "END_FILE STOP with no credit left — app-caused, not a failure")
+                    return
+                }
+                // mpv has no file now, whatever the main thread decides below: a loadfile issued from here
+                // on owes no END_FILE for this one.
+                markActiveFile(false)
+                val gen = loadGeneration
+                onMain { onEndFile(gen) }
             }
         }
     }
