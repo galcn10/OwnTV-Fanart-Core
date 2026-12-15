@@ -234,9 +234,9 @@ dependencies {
 
     // Networking
     implementation(libs.okhttp)
+    implementation(libs.smbj)
     implementation(libs.zxing.core) // QR generation for the Remote (companion) add-source flow
     implementation(libs.juniversalchardet) // local subtitle charset detection
-    implementation(libs.smbj) // glcn: NAS shares over SMB 2/3 (NetShare)
     implementation(libs.nfsclient) // glcn: NAS shares over NFS v3 (NetShare)
     implementation(libs.xz) // XZ-compressed XMLTV guides
 

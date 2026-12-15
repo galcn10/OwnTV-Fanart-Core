@@ -81,6 +81,7 @@ data class PlaybackSettings(
     val dialogueBoost: Boolean = false,
     val mpvPassthrough: Boolean = false,
     val autoFrameRateLive: Boolean,
+    val verifyMpvCertificates: Boolean = false,
 ) {
     companion object {
         @Volatile private var shared: Pair<SettingsRepository, StateFlow<PlaybackSettings?>>? = null
@@ -109,7 +110,7 @@ data class PlaybackSettings(
                 s.audioPassthrough, s.nightMode, s.volumeLevelling,
                 s.maxVideoHeight, s.mobileDataMaxVideoHeight, s.tunneledPlayback, s.backgroundPlayback,
                 s.softwareDecodeAbove1080p,
-                s.dialogueBoost, s.mpvPassthrough, s.outputAudioDelays, s.autoFrameRateLive,
+                s.dialogueBoost, s.mpvPassthrough, s.outputAudioDelays, s.autoFrameRateLive, s.verifyMpvCertificates,
             )
             return combine(sources) { v -> fromValues(v) }
                 .stateIn(CoroutineScope(SupervisorJob() + Dispatchers.Default), SharingStarted.Eagerly, null)
@@ -157,6 +158,7 @@ data class PlaybackSettings(
                 mpvPassthrough = v[35] as Boolean,
                 outputAudioDelays = v[36] as OutputAudioDelays,
                 autoFrameRateLive = v[37] as Boolean,
+                verifyMpvCertificates = v[38] as Boolean,
             )
     }
 }
