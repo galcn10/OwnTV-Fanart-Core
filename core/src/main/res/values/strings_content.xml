@@ -795,7 +795,7 @@
     <string name="glcn_startup_sound_title">Opening sound</string>
     <string name="glcn_startup_sound_desc">A short chime when the app opens — the season\'s own with a seasonal theme on</string>
     <string name="glcn_home_backdrop_title">Home layout</string>
-    <string name="glcn_home_backdrop_desc">Classic: the picture in the top corner. Cinema: the picture full screen with its title, the rows below. Panel: the picture behind everything and the details in a side panel. Dock: the title large over its picture and a glass dock with tabs for the rows</string>
+    <string name="glcn_home_backdrop_desc">Classic: the picture in the top corner. Cinema: the picture full screen with its title, the rows below. Panel: the picture behind everything and the details in a side panel. Dock: the title large over its picture and a glass dock with tabs for the rows. For you: recommendations and your next episodes on large cards</string>
     <string name="glcn_home_backdrop_classic">Classic</string>
     <string name="glcn_home_backdrop_cinema">Cinema</string>
     <string name="glcn_home_backdrop_panel">Panel</string>

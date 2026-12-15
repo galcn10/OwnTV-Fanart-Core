@@ -485,7 +485,7 @@
     <string name="glcn_startup_sound_title">Sonido al abrir</string>
     <string name="glcn_startup_sound_desc">Un breve sonido al abrir la app — el de la temporada si hay un tema de temporada activo</string>
     <string name="glcn_home_backdrop_title">Diseño de Inicio</string>
-    <string name="glcn_home_backdrop_desc">Clásico: la imagen arriba a la derecha. Cine: la imagen a pantalla completa con su título y las filas abajo. Panel: la imagen detrás de todo y los detalles en un panel lateral. Dock: el título grande sobre su imagen y un dock de cristal con pestañas para las filas</string>
+    <string name="glcn_home_backdrop_desc">Clásico: la imagen arriba a la derecha. Cine: la imagen a pantalla completa con su título y las filas abajo. Panel: la imagen detrás de todo y los detalles en un panel lateral. Dock: el título grande sobre su imagen y un dock de cristal con pestañas para las filas. Para ti: recomendaciones y tus siguientes capítulos en tarjetas grandes</string>
     <string name="glcn_home_backdrop_classic">Clásico</string>
     <string name="glcn_home_backdrop_cinema">Cine</string>
     <string name="glcn_home_backdrop_panel">Panel</string>
