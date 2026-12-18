@@ -465,13 +465,19 @@ class ExoSubtitleEngine(
         val wantPassthrough = passthroughAllowed
         // glcn: a 4K / HDR film gets a player without libass (HeavyPlayback.active), any other one with it.
         val wantAss = !HeavyPlayback.active
-        if (player != null && (builtForSoftware != softwarePreferred || builtForStereo != wantStereo || builtForNetwork != wantNetwork || builtForPassthrough != wantPassthrough || builtForAss != wantAss)) {
+        val wantFreeTiming = freeFrameTiming
+        if (player != null && (builtForSoftware != softwarePreferred || builtForStereo != wantStereo || builtForNetwork != wantNetwork || builtForPassthrough != wantPassthrough ||
+                builtForAss != wantAss || builtForFreeTiming != wantFreeTiming)) {
             android.util.Log.i(TAG, "rebuilding ExoPlayer for ${if (softwarePreferred) "software" else "hardware"} decode, ${if (wantStereo) "stereo" else "device"} audio")
             player?.release()
             boost.release() // bound to the outgoing player's audio session
             player = null
         }
-        val p = player ?: build(wantAss).also { player = it; builtForSoftware = softwarePreferred; builtForStereo = wantStereo; builtForNetwork = wantNetwork; builtForPassthrough = wantPassthrough; builtForAss = wantAss }
+        val p = player ?: build(wantAss).also {
+            player = it
+            builtForSoftware = softwarePreferred; builtForStereo = wantStereo; builtForNetwork = wantNetwork
+            builtForPassthrough = wantPassthrough; builtForAss = wantAss; builtForFreeTiming = wantFreeTiming
+        }
         // Both are plain setters, so a cached player picks up a setting changed since it was built —
         // no rebuild needed for either (unlike the renderer factory and the audio sink above).
         p.setVideoChangeFrameRateStrategy(
@@ -655,6 +661,7 @@ class ExoSubtitleEngine(
     private var builtForStereo = false
     private var builtForPassthrough = true
     private var builtForAss = true
+    private var builtForFreeTiming = false
 
     /** What the cached player's network side was built with. See the rebuild check in `start`. */
     private var builtForNetwork = NetworkBuild(0, 0, 0)
@@ -775,6 +782,7 @@ class ExoSubtitleEngine(
             softwareFirst = softwarePreferred,
             audioDelay = audioDelay,
             passthrough = passthroughAllowed,
+            freeFrameTiming = freeFrameTiming,
         )
         // Blu-ray `.m2ts` (the PGS case this engine exists for) carries DTS on HDMV stream types
         // the stock TS reader skips; and a longer timestamp search finds the duration of files whose first
@@ -952,6 +960,9 @@ class ExoSubtitleEngine(
 
     /** May this engine bitstream Dolby/DTS, pushed in by [OwnTVPlayer]; read at build time. */
     @Volatile var passthroughAllowed = true
+
+    /** Settings → Frame rate → free frame timing, pushed in by [OwnTVPlayer]; read at build time. */
+    @Volatile var freeFrameTiming = false
 
     /** Settings → background playback, pushed in by [OwnTVPlayer]; read at build time. On, the player
      *  keeps the CPU and Wi-Fi awake while playing, so a phone with its screen off can still reconnect. */

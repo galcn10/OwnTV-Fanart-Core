@@ -12,7 +12,8 @@ import dev.jdtech.mpv.MPVLib
 internal interface MpvCore {
     fun init()
     fun destroy()
-    fun attachSurface(surface: Surface)
+    /** True when mpv now renders to [surface]; false when it kept its old one or refused this one. */
+    fun attachSurface(surface: Surface): Boolean
     fun detachSurface()
     fun command(cmd: Array<String>)
     fun setOptionString(name: String, value: String): Int
@@ -35,7 +36,7 @@ internal interface MpvCore {
 internal class LibMpvCore private constructor(private val lib: MPVLib) : MpvCore {
     override fun init() = lib.init()
     override fun destroy() = lib.destroy()
-    override fun attachSurface(surface: Surface) = lib.attachSurface(surface)
+    override fun attachSurface(surface: Surface): Boolean = lib.attachSurface(surface)
     override fun detachSurface() = lib.detachSurface()
     override fun command(cmd: Array<String>) = lib.command(cmd)
     override fun setOptionString(name: String, value: String): Int = lib.setOptionString(name, value)

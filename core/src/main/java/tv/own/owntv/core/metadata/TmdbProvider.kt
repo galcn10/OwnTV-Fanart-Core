@@ -181,14 +181,7 @@ class TmdbProvider(
     override suspend fun movieDetails(tmdbId: Int): MovieDetails? {
         if (tmdbId <= 0) return null
         val ep = resolveEndpoint()
-        val url = buildString {
-            append(ep.baseUrl).append("/3/movie/").append(tmdbId)
-            append("?append_to_response=credits,external_ids,videos,images")
-            append(ep.imageLangParam())
-            append(ep.videoLangParam())
-            append(ep.langParam())
-            ep.apiKey?.takeIf { it.isNotBlank() }?.let { append("&api_key=").append(enc(it)) }
-        }
+        val url = buildDetailsUrl(ep.baseUrl, ep.apiKey, ep.language, MetadataType.MOVIE, tmdbId)
         val json = fetch(ep, url, "movie details id=$tmdbId") ?: return null
         val details = runCatching { parseMovieDetails(json, ep.language.substringBefore('-'), ep.trailerLang(), ep.region()) }.getOrNull()
         return details?.withOriginalLanguageTrailer(ep, tmdbId, isTv = false)
@@ -197,14 +190,7 @@ class TmdbProvider(
     override suspend fun tvDetails(tmdbId: Int): MovieDetails? {
         if (tmdbId <= 0) return null
         val ep = resolveEndpoint()
-        val url = buildString {
-            append(ep.baseUrl).append("/3/tv/").append(tmdbId)
-            append("?append_to_response=credits,external_ids,videos,images")
-            append(ep.imageLangParam())
-            append(ep.videoLangParam())
-            append(ep.langParam())
-            ep.apiKey?.takeIf { it.isNotBlank() }?.let { append("&api_key=").append(enc(it)) }
-        }
+        val url = buildDetailsUrl(ep.baseUrl, ep.apiKey, ep.language, MetadataType.TV, tmdbId)
         val json = fetch(ep, url, "tv details id=$tmdbId") ?: return null
         val details = runCatching { parseTvDetails(json, ep.language.substringBefore('-'), ep.trailerLang(), ep.region()) }.getOrNull()
         return details?.withOriginalLanguageTrailer(ep, tmdbId, isTv = true)
@@ -652,6 +638,172 @@ class TmdbProvider(
                 apiKey?.takeIf { it.isNotBlank() }
                     ?.let { append("&api_key=").append(URLEncoder.encode(it, "UTF-8")) }
             }
+        }
+
+        internal fun buildDetailsUrl(
+            baseUrl: String,
+            apiKey: String?,
+            language: String,
+            type: MetadataType,
+            tmdbId: Int,
+        ): String {
+            require(type == MetadataType.MOVIE || type == MetadataType.TV)
+            require(tmdbId > 0)
+            val mediaPath = if (type == MetadataType.TV) "tv" else "movie"
+            val base = language.substringBefore('-').takeIf { it.isNotBlank() && !it.equals("en", ignoreCase = true) }
+            val mediaLangs = if (base != null) "$base,en,null" else "en,null"
+            return buildString {
+                append(baseUrl.trimEnd('/')).append("/3/").append(mediaPath).append("/").append(tmdbId)
+                append("?append_to_response=credits,external_ids,videos,images")
+                if (base != null) append(",translations")
+                // Always keeps `en,null` (null = textless art, which is what most posters/backdrops are)
+                // and prepends the chosen language so localized artwork/trailers win when TMDB has them.
+                // Uses the base language only — TMDB indexes images/videos by ISO 639-1, not by region.
+                append("&include_image_language=").append(mediaLangs)
+                append("&include_video_language=").append(mediaLangs)
+                if (language.isNotBlank()) append("&language=").append(URLEncoder.encode(language, "UTF-8"))
+                apiKey?.takeIf { it.isNotBlank() }
+                    ?.let { append("&api_key=").append(URLEncoder.encode(it, "UTF-8")) }
+            }
+        }
+
+        internal fun parseTvDetails(body: String, preferredLang: String): MovieDetails? {
+            val o = JSONObject(body)
+            val id = o.optInt("id", 0)
+            if (id == 0) return null
+            val genres = o.optJSONArray("genres")?.let { arr ->
+                (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.optString("name")?.takeIf { n -> n.isNotBlank() } }
+            }.orEmpty()
+            val cast = parseCast(o)
+            val imdb = o.optJSONObject("external_ids")?.optString("imdb_id")?.takeIf { it.isNotBlank() && it != "null" }
+            return MovieDetails(
+                tmdbId = id,
+                imdbId = imdb,
+                title = o.optString("name").ifBlank { "?" },
+                year = o.optString("first_air_date").take(4).toIntOrNull(),
+                overview = parseOverview(o),
+                posterPath = o.optString("poster_path").takeIf { it.isNotBlank() && it != "null" },
+                backdropPath = o.optString("backdrop_path").takeIf { it.isNotBlank() && it != "null" },
+                rating = o.optDouble("vote_average", 0.0).takeIf { it > 0.0 },
+                genres = genres,
+                cast = cast,
+                trailerKey = parseTrailerKey(o, preferredLang),
+                logoPath = parseLogoPath(o, preferredLang),
+                originalLanguage = o.optString("original_language").takeIf { it.isNotBlank() && it != "null" },
+            )
+        }
+
+        internal fun parseMovieDetails(body: String, preferredLang: String): MovieDetails? {
+            val o = JSONObject(body)
+            val id = o.optInt("id", 0)
+            if (id == 0) return null
+            val genres = o.optJSONArray("genres")?.let { arr ->
+                (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.optString("name")?.takeIf { n -> n.isNotBlank() } }
+            }.orEmpty()
+            val cast = parseCast(o)
+            val imdb = o.optJSONObject("external_ids")?.optString("imdb_id")?.takeIf { it.isNotBlank() && it != "null" }
+                ?: o.optString("imdb_id").takeIf { it.isNotBlank() && it != "null" }
+            return MovieDetails(
+                tmdbId = id,
+                imdbId = imdb,
+                title = o.optString("title").ifBlank { "?" },
+                year = o.optString("release_date").take(4).toIntOrNull(),
+                overview = parseOverview(o),
+                posterPath = o.optString("poster_path").takeIf { it.isNotBlank() && it != "null" },
+                backdropPath = o.optString("backdrop_path").takeIf { it.isNotBlank() && it != "null" },
+                rating = o.optDouble("vote_average", 0.0).takeIf { it > 0.0 },
+                genres = genres,
+                cast = cast,
+                trailerKey = parseTrailerKey(o, preferredLang),
+                logoPath = parseLogoPath(o, preferredLang),
+                originalLanguage = o.optString("original_language").takeIf { it.isNotBlank() && it != "null" },
+            )
+        }
+
+        private fun JSONObject.nonBlankString(key: String): String? =
+            if (isNull(key)) null else optString(key).takeIf { it.isNotBlank() }
+
+        /**
+         * Primary localized overview, or the English translation bundled via `append_to_response=translations`
+         * when a non-English TMDB entry has no localized overview. Prefers `en-US` when multiple English
+         * entries exist, otherwise the first `en` entry with a non-blank overview.
+         */
+        private fun parseOverview(details: JSONObject): String? {
+            details.nonBlankString("overview")?.let { return it }
+            val translations = details.optJSONObject("translations")?.optJSONArray("translations") ?: return null
+            var fallback: String? = null
+            for (i in 0 until translations.length()) {
+                val entry = translations.optJSONObject(i) ?: continue
+                if (!entry.optString("iso_639_1").equals("en", ignoreCase = true)) continue
+                val overview = entry.optJSONObject("data")?.nonBlankString("overview") ?: continue
+                if (entry.optString("iso_3166_1").equals("US", ignoreCase = true)) return overview
+                if (fallback == null) fallback = overview
+            }
+            return fallback
+        }
+
+        /**
+         * YouTube trailer keys from an `append_to_response=videos` payload, best first: official
+         * Trailers, other Trailers, Teasers; each tier in the user's language before others. Several are kept
+         * because an owner can block a video from embedded players — the in-app player then tries the next
+         * one. Stored joined (see [TrailerKeys]). Null when the title has no usable video.
+         */
+        private fun parseTrailerKey(details: JSONObject, preferredLang: String): String? {
+            val arr = details.optJSONObject("videos")?.optJSONArray("results") ?: return null
+            data class Video(val key: String, val tier: Int, val otherLang: Int)
+            val videos = ArrayList<Video>()
+            for (i in 0 until arr.length()) {
+                val v = arr.optJSONObject(i) ?: continue
+                if (!v.optString("site").equals("YouTube", ignoreCase = true)) continue
+                val key = v.optString("key").takeIf { it.isNotBlank() } ?: continue
+                val tier = when (v.optString("type")) {
+                    "Trailer" -> if (v.optBoolean("official")) 0 else 1
+                    "Teaser" -> 2
+                    else -> continue
+                }
+                videos += Video(key, tier, if (v.optString("iso_639_1") == preferredLang) 0 else 1)
+            }
+            return TrailerKeys.join(videos.sortedWith(compareBy({ it.tier }, { it.otherLang })).map { it.key })
+        }
+
+        /**
+         * Top-billed cast with their profile photo paths. `credits` is already part of the details request,
+         * so the photo path costs nothing extra — it was previously parsed and dropped.
+         */
+        private fun parseCast(details: JSONObject): List<CastMember> {
+            val arr = details.optJSONObject("credits")?.optJSONArray("cast") ?: return emptyList()
+            val out = ArrayList<CastMember>(minOf(arr.length(), CAST_LIMIT))
+            for (i in 0 until minOf(arr.length(), CAST_LIMIT)) {
+                val c = arr.optJSONObject(i) ?: continue
+                val name = c.optString("name").takeIf { it.isNotBlank() } ?: continue
+                val path = c.optString("profile_path").takeIf { it.isNotBlank() && it != "null" }
+                out += CastMember(name, path)
+            }
+            return out
+        }
+
+        private data class LogoCandidate(val path: String, val languageRank: Int, val width: Int)
+
+        /**
+         * Best title logo. [preferredLang] (base ISO 639-1 of the user's chosen metadata language, blank when
+         * unset) ranks first so a localized logo wins; English and textless art stay as the fallbacks.
+         */
+        private fun parseLogoPath(details: JSONObject, preferredLang: String): String? {
+            val arr = details.optJSONObject("images")?.optJSONArray("logos") ?: return null
+            val candidates = ArrayList<LogoCandidate>(arr.length())
+            for (i in 0 until arr.length()) {
+                val logo = arr.optJSONObject(i) ?: continue
+                val path = logo.optString("file_path").takeIf { it.isNotBlank() && it != "null" } ?: continue
+                if (path.endsWith(".svg", ignoreCase = true)) continue
+                val languageRank = when (logo.optString("iso_639_1").takeIf { it.isNotBlank() && it != "null" }) {
+                    preferredLang.takeIf { it.isNotBlank() && it != "en" } -> 0
+                    "en" -> 1
+                    null -> 2
+                    else -> 3
+                }
+                candidates += LogoCandidate(path = path, languageRank = languageRank, width = logo.optInt("width", 0))
+            }
+            return candidates.minWithOrNull(compareBy<LogoCandidate> { it.languageRank }.thenByDescending { it.width })?.path
         }
     }
 }

@@ -25,7 +25,20 @@ import androidx.media3.exoplayer.video.MediaCodecVideoRenderer
 internal class GlcnVideoRenderer(
     builder: MediaCodecVideoRenderer.Builder,
     private val onSurfaceOnly: Boolean,
+    /** glcn: the author's Free frame timing — the display is hidden while the renderer starts, so Media3 builds no vsync sampler. */
+    private val timing: OwnTVRenderersFactory.DisplayHidingContext? = null,
 ) : MediaCodecVideoRenderer(builder) {
+
+    // Media3 builds its vsync sampler here, on the first start, and only here.
+    override fun onStarted() {
+        if (timing == null) return super.onStarted()
+        timing.hideDisplay = true
+        try {
+            super.onStarted()
+        } finally {
+            timing.hideDisplay = false
+        }
+    }
 
     @Volatile private var doviConvert = false
     /** Dolby Vision turned off by the user: the RPU and the enhancement layer are dropped, the HEVC base layer plays (HDR10). */
