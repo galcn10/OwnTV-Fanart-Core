@@ -9496,7 +9496,7 @@
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	audio-spdif=${spdif.ifEmpty { "off" }}
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	audioFormat=${getPropertyString("audio-format")}
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	audiotrack
-4	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	auto
+6	preference-key	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	auto
 2	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	av1
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	avc
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	avsync
@@ -9517,6 +9517,7 @@
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	clip
 9	protocol	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	container-fps
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	core-idle
+1	preference-key	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	correct-downscaling
 1	regex	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	could not initialize video chain
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	curl-enabled
 2	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	current-ao
@@ -9549,7 +9550,9 @@
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	direct=${_directRender.value} archive=${item.archiveThisItem}
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	display timing: mpv display-fps=${getPropertyString("display-fps")}
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	display-fps
+1	preference-key	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	dither-depth
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	drops=${m.getPropertyString("frame-drop-count")}
+1	preference-key	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	dscale
 3	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	duration
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	dvb_subtitle
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	dvb_teletext
@@ -9572,6 +9575,7 @@
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	estimated-display-fps
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	estimated-display-fps=${getPropertyString("estimated-display-fps")}
 5	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	estimated-vf-fps
+1	preference-key	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	ewa_lanczossharp
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	exo primary vod
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	exo vod fallback
 2	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	exoplayer
@@ -9635,6 +9639,7 @@
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	keepaspect
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	lavfi=[format=pix_fmts=nv12|yuv420p|yuvj420p|nv21|yuv422p|yuv444p]
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	level=$level $safe
+1	preference-key	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	linear-downscaling
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	live died mid-play — reconnect attempt ${item.liveStallReconnects}/$MAX_LIVE_RECONNECTS
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	live died mid-play — reconnect budget exhausted after $MAX_LIVE_RECONNECTS attempts, surfacing error
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	live eof check
@@ -9658,6 +9663,7 @@
 2	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	mistimed-frame-count
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	mistimed=${getPropertyString("mistimed-frame-count")}
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	mistimed=${m.getPropertyString("mistimed-frame-count")}
+1	preference-key	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	mitchell
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	mpeg-2 video
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	mpeg-4 part 2
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	mpeg2
@@ -9755,6 +9761,7 @@
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	rgba8
 2	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	s16
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	sans-serif
+1	preference-key	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	scale
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	sdk
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	seek
 3	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	seeking
@@ -9763,6 +9770,7 @@
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	setZoomMode: mode=$mode direct=${_directRender.value} aspect=${_videoAspect.value} live=$isLiveContent
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	sharpen
 9	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	sid
+1	preference-key	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	sigmoid-upscaling
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	simulator
 2	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	slang
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	smpte vc-1

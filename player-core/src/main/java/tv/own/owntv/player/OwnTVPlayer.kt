@@ -3370,6 +3370,21 @@ class OwnTVPlayer(
                 setOptionString("profile", "fast")
                 setOptionString("fbo-format", "rgba8") // 4K rgba16f intermediates are ~64MB each
                 setOptionString("tone-mapping", "clip") // cheapest HDR→SDR
+            } else {
+                // glcn: the other half of that tier. Without this mpv runs its own defaults, and its default
+                // scaler is bilinear — so every 1080p film on a 4K panel was being blown up with the simplest
+                // filter there is. These are mpv's quality scalers, set one by one and NOT through its
+                // "high-quality" profile, because that profile also forces deband=yes and the debanding here
+                // is decided picture by picture further down (10-bit cut to 8, SD channels).
+                // Chroma is left on mpv's default: ewa there costs much more than it shows.
+                runCatching {
+                    setOptionString("scale", "ewa_lanczossharp") // upscaling
+                    setOptionString("dscale", "mitchell") // downscaling, no ringing
+                    setOptionString("correct-downscaling", "yes")
+                    setOptionString("linear-downscaling", "yes")
+                    setOptionString("sigmoid-upscaling", "yes") // no haloes around hard edges
+                    setOptionString("dither-depth", "auto")
+                }
             }
             setOptionString("network-timeout", "60")
             // Strict IPTV panels briefly answer 5xx (e.g. 509 connection-limit right after a channel

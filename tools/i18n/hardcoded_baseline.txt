@@ -729,7 +729,6 @@
 1	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	User-Agent
 1	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	ac3,eac3,dts,dts-hd,truehd
 1	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	audio-spdif=${it.ifEmpty { "off" }}
-1	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	auto
 1	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	demuxer
 2	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	file-format
 2	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	force
@@ -748,6 +747,7 @@
 1	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	vid
 1	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	video/mp4v-es
 1	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	video/mpeg2
+3	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	yes
 1	player-core/src/main/java/tv/own/owntv/player/PlayerDiagnostics.kt	\0
 1	player-core/src/main/java/tv/own/owntv/player/PlayerDiagnostics.kt	429
 1	player-core/src/main/java/tv/own/owntv/player/PlayerDiagnostics.kt	458
