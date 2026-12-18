@@ -15,7 +15,7 @@ internal interface MpvCore {
     /** True when mpv now renders to [surface]; false when it kept its old one or refused this one. */
     fun attachSurface(surface: Surface): Boolean
     fun detachSurface()
-    fun command(cmd: Array<String>)
+    fun command(cmd: Array<String>): Long
     fun setOptionString(name: String, value: String): Int
     fun getPropertyInt(property: String): Int?
     fun setPropertyInt(property: String, value: Int)
