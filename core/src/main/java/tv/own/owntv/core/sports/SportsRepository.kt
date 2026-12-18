@@ -538,11 +538,6 @@ class SportsRepository(
             today = read.today.mapValues { (_, l) -> l.filterNot { it.isLive } },
             tomorrow = read.tomorrow.mapValues { (_, l) -> l.filterNot { it.isLive } },
         )
-=======
-        val savedAt = cacheFile.lastModified()
-        val stored = SportsCacheJson.read(text)?.let { SportsWindow.prune(it, clock()) }
-            ?.let { if (clock() - savedAt > LIVE_CACHE_MS) it.withoutLive() else it } ?: return
->>>>>>> theirs
         // Only fills what is still empty: a fetch that finished first is newer than the file.
         _board.update { b ->
             b.copy(
