@@ -131,7 +131,9 @@ class OwnTVRenderersFactory(
             context, extensionRendererMode, mediaCodecSelector, enableDecoderFallback,
             eventHandler, eventListener, allowedVideoJoiningTimeMs, out,
         )
-        if (!onSurfaceOnly && !freeFrameTiming) return
+        // glcn: the author returns here when neither of his two settings is on, because his renderer only
+        // serves them. Ours also turns Dolby Vision profile 7 into 8.1, which no setting asks for, so it
+        // always goes in — without it a DV7 remux quietly falls back to HDR10.
         val i = out.indexOfFirst { it is MediaCodecVideoRenderer }
         if (i < 0) return
         val timing = if (freeFrameTiming) DisplayHidingContext(context.applicationContext) else null
