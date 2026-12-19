@@ -32,6 +32,7 @@ object PlaybackStartup {
                 if (s == null) return@collect
                 AudioDynamics.nightMode = s.nightMode
                 AudioDynamics.levelling = s.volumeLevelling
+                AudioDynamics.dialogue = s.dialogueBoost
             }
         }
         // glcn: Dolby Vision on/off is read by the video renderer for each film it opens.

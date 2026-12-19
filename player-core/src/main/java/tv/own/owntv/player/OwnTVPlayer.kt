@@ -717,7 +717,7 @@ class OwnTVPlayer(
 
     /** Night mode and levelling on mpv: the newest `af` value from the settings. Kept even before mpv exists, and applied
      *  right after every init, so a setting that finishes loading while mpv starts is never lost. */
-    @Volatile private var mpvAudioFilter = AudioDynamics.mpvFilter(AudioDynamics.nightMode, AudioDynamics.levelling)
+    @Volatile private var mpvAudioFilter = AudioDynamics.mpvFilter(AudioDynamics.nightMode, AudioDynamics.levelling, AudioDynamics.dialogue)
 
     /**
      * The parts of [ensureInit] that belong to the player object rather than to an mpv core: the
@@ -1160,7 +1160,7 @@ class OwnTVPlayer(
         val p = playbackSettings.value ?: return ""
         val nvidia = android.os.Build.MANUFACTURER.equals("NVIDIA", ignoreCase = true)
         val ok = nvidia && !isLiveContent && !item.noSpdif && p.mpvPassthrough && !p.dialogueBoost && multichannelAllowed() &&
-            AudioDynamics.passthroughAllowed(p.audioPassthrough, p.nightMode, p.volumeLevelling)
+            AudioDynamics.passthroughAllowed(p.audioPassthrough, p.nightMode, p.volumeLevelling, p.dialogueBoost)
         return if (ok) "ac3,eac3,dts,dts-hd,truehd" else ""
     }
 
@@ -1524,7 +1524,7 @@ class OwnTVPlayer(
             mpvAudioFilter = af
             if (initialized) applyMpvAudioFilter()
         }.launchIn(scope)
-        playbackSettings.field { AudioDynamics.passthroughAllowed(it.audioPassthrough, it.nightMode, it.volumeLevelling) }.onEach { on ->
+        playbackSettings.field { AudioDynamics.passthroughAllowed(it.audioPassthrough, it.nightMode, it.volumeLevelling, it.dialogueBoost) }.onEach { on ->
             val engine = exoEngine ?: return@onEach
             if (engine.passthroughAllowed == on) return@onEach
             engine.passthroughAllowed = on
@@ -2301,7 +2301,7 @@ class OwnTVPlayer(
         val codec = sel?.codec?.lowercase() ?: return true
         // A receiver that takes DTS/TrueHD is a way to play it too — when the settings let it bitstream.
         val passthrough = multichannelAllowed() && playbackSettings.value?.let {
-            AudioDynamics.passthroughAllowed(it.audioPassthrough, it.nightMode, it.volumeLevelling)
+            AudioDynamics.passthroughAllowed(it.audioPassthrough, it.nightMode, it.volumeLevelling, it.dialogueBoost)
         } != false
         val verdict = ExoAudioGate.verdict(
             codec,
@@ -2316,7 +2316,7 @@ class OwnTVPlayer(
     /** glcn: ExoPlayer may bitstream and the receiver takes Atmos (TrueHD or E-AC-3) or DTS-HD undecoded. */
     private fun receiverTakesLosslessSurround(): Boolean {
         val allowed = multichannelAllowed() && playbackSettings.value?.let {
-            AudioDynamics.passthroughAllowed(it.audioPassthrough, it.nightMode, it.volumeLevelling)
+            AudioDynamics.passthroughAllowed(it.audioPassthrough, it.nightMode, it.volumeLevelling, it.dialogueBoost)
         } == true
         if (!allowed) return false
         return listOf(
@@ -2648,7 +2648,7 @@ class OwnTVPlayer(
         engine.softwareAbove1080p = softwareAbove1080p
         engine.preferSdr = preferSdr
         playbackSettings.value?.let {
-            engine.passthroughAllowed = AudioDynamics.passthroughAllowed(it.audioPassthrough, it.nightMode, it.volumeLevelling)
+            engine.passthroughAllowed = AudioDynamics.passthroughAllowed(it.audioPassthrough, it.nightMode, it.volumeLevelling, it.dialogueBoost)
             engine.freeFrameTiming = it.exoFreeFrameTiming
         }
         // Auto frame rate and the preferred languages used to reach mpv only, so an item that landed on

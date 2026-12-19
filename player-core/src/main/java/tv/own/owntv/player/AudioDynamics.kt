@@ -12,7 +12,7 @@ import kotlin.math.pow
 import kotlin.math.sqrt
 
 /**
- * Night mode and volume levelling on 16-bit PCM, for ExoPlayer. mpv gets the same through
+ * Night mode, volume levelling and the dialogue lift on 16-bit PCM, for ExoPlayer. mpv gets the same through
  * FFmpeg filters — [mpvFilter] — which OwnTV's own libmpv build (tv.own.owntv:libmpv) compiles in; the
  * earlier jdtech build had none, and an `af=lavfi=[…]` there played silence.
  *
@@ -21,6 +21,8 @@ import kotlin.math.sqrt
  *   gain where it is instead of turning the noise floor up.
  * - **Night mode** is a compressor with make-up gain: passages above [NIGHT_THRESHOLD_DB] are squeezed
  *   3:1, and everything is lifted so dialogue stays audible at a low volume.
+ * - **The dialogue lift** is three peaking curves — the voice band up, the boom down — run before the other
+ *   two, so what they measure is the sound as it will be heard.
  *
  * Gains move once per [BLOCK_FRAMES] frames and are ramped across the block, so there are no clicks,
  * and the cost is a few multiplications per sample (one `pow` per block) — cheap on an A53. The output is
@@ -34,6 +36,19 @@ class AudioDynamics(private val sampleRate: Int, private val channels: Int) {
     private var compGain = 1f
     private var lastGain = 1f
 
+    /**
+     * glcn: the voice band forward and the boom back — the same three curves [mpvFilter] hands mpv, so the two
+     * engines sound alike. Run in float over the block and written back under [CEILING], which is what mpv's
+     * `alimiter` does for it: a +5 dB lift on a loud passage would otherwise clip on the way back to 16 bits.
+     */
+    private val speech = listOf(
+        Peaking(sampleRate, 2600.0, 1.1, 5.0, channels),
+        Peaking(sampleRate, 1200.0, 1.4, 2.0, channels),
+        Peaking(sampleRate, 110.0, 1.0, -3.0, channels),
+    )
+    private var voiced = FloatArray(0)
+    private var voicing = false
+
     private val blockSecs = BLOCK_FRAMES.toDouble() / sampleRate
     private val levelMeasure = coefficient(LEVEL_MEASURE_SECS)
     private val levelDown = coefficient(LEVEL_DOWN_SECS)
@@ -44,11 +59,19 @@ class AudioDynamics(private val sampleRate: Int, private val channels: Int) {
     private fun coefficient(secs: Double): Float = exp(-blockSecs / secs).toFloat()
 
     /** Process interleaved [samples] in place, first [count] values. */
-    fun process(samples: ShortArray, count: Int, night: Boolean, levelling: Boolean) {
+    fun process(samples: ShortArray, count: Int, night: Boolean, levelling: Boolean, dialogue: Boolean = false) {
         var i = 0
         val blockLen = BLOCK_FRAMES * channels
+        // Only on the switch itself: clearing every buffer would be work for nothing a hundred times a second.
+        if (dialogue != voicing) {
+            speech.forEach { it.reset() }
+            voicing = dialogue
+        }
         while (i < count) {
             val end = minOf(i + blockLen, count)
+            // The curves come first, as they do in mpv's chain: what levelling and the compressor then measure
+            // is the sound as it will be heard, not the sound before the voice was lifted out of it.
+            if (dialogue) voice(samples, i, end)
             var peak = 0f
             var sumSquares = 0.0
             for (j in i until end) {
@@ -81,6 +104,35 @@ class AudioDynamics(private val sampleRate: Int, private val channels: Int) {
             }
             lastGain = target
             i = end
+        }
+    }
+
+    /** The three curves over one block, written back scaled so nothing clips on the way into 16 bits. */
+    private fun voice(samples: ShortArray, from: Int, to: Int) {
+        val len = to - from
+        if (voiced.size < len) voiced = FloatArray(len)
+        var peak = 0f
+        var j = from
+        while (j < to) {
+            for (c in 0 until channels) {
+                if (j + c >= to) break
+                var v = samples[j + c].toFloat()
+                for (f in speech) v = f.apply(v, c)
+                voiced[j + c - from] = v
+                val a = if (v < 0) -v else v
+                if (a > peak) peak = a
+            }
+            j += channels
+        }
+        val limit = CEILING * FULL_SCALE
+        val scale = if (peak > limit) limit / peak else 1f
+        for (k in 0 until len) {
+            val v = voiced[k] * scale
+            samples[from + k] = when {
+                v > Short.MAX_VALUE -> Short.MAX_VALUE
+                v < Short.MIN_VALUE -> Short.MIN_VALUE
+                else -> v.toInt().toShort()
+            }
         }
     }
 
@@ -139,6 +191,9 @@ class AudioDynamics(private val sampleRate: Int, private val channels: Int) {
         /** Settings → night mode / volume levelling, pushed in by [PlaybackStartup]; read on every buffer. */
         @Volatile var nightMode = false
         @Volatile var levelling = false
+        /** glcn: the dialogue lift. It reached mpv from the first day and ExoPlayer not at all, so on a live
+         *  channel — which plays on ExoPlayer — turning it on did nothing and said nothing. */
+        @Volatile var dialogue = false
 
         /**
          * The same two effects for mpv, as its `af` value ("" = none). Levelling is `dynaudnorm` (towards
@@ -172,14 +227,56 @@ class AudioDynamics(private val sampleRate: Int, private val channels: Int) {
 
         /** Whether ExoPlayer may bitstream: the passthrough setting, and neither switch on (a processor cannot
          *  touch an encoded stream, so either would silently do nothing). */
-        fun passthroughAllowed(setting: Boolean, night: Boolean, levelling: Boolean): Boolean =
-            setting && !night && !levelling
+        fun passthroughAllowed(setting: Boolean, night: Boolean, levelling: Boolean, dialogue: Boolean = false): Boolean =
+            setting && !night && !levelling && !dialogue
+    }
+}
+
+/**
+ * glcn: one peaking EQ, the RBJ cookbook biquad — the same curve FFmpeg's `equalizer=f=…:t=q:w=…:g=…` makes,
+ * so what mpv is told and what ExoPlayer runs are the same filter. Its memory is per channel, because a
+ * biquad carries two samples of history and sharing them across channels would smear them together.
+ */
+private class Peaking(sampleRate: Int, freq: Double, q: Double, gainDb: Double, channels: Int) {
+    private val b0: Float
+    private val b1: Float
+    private val b2: Float
+    private val a1: Float
+    private val a2: Float
+    private val x1 = FloatArray(channels)
+    private val x2 = FloatArray(channels)
+    private val y1 = FloatArray(channels)
+    private val y2 = FloatArray(channels)
+
+    init {
+        val a = 10.0.pow(gainDb / 40)
+        val w0 = 2 * Math.PI * freq / sampleRate
+        val alpha = kotlin.math.sin(w0) / (2 * q)
+        val cosW = kotlin.math.cos(w0)
+        val a0 = 1 + alpha / a
+        b0 = ((1 + alpha * a) / a0).toFloat()
+        b1 = (-2 * cosW / a0).toFloat()
+        b2 = ((1 - alpha * a) / a0).toFloat()
+        a1 = (-2 * cosW / a0).toFloat()
+        a2 = ((1 - alpha / a) / a0).toFloat()
+    }
+
+    fun apply(v: Float, c: Int): Float {
+        val y = b0 * v + b1 * x1[c] + b2 * x2[c] - a1 * y1[c] - a2 * y2[c]
+        x2[c] = x1[c]; x1[c] = v
+        y2[c] = y1[c]; y1[c] = y
+        return y
+    }
+
+    /** Switched off, the history goes: stale samples would ring on the first block after it comes back. */
+    fun reset() {
+        x1.fill(0f); x2.fill(0f); y1.fill(0f); y2.fill(0f)
     }
 }
 
 /** [AudioDynamics] as a Media3 processor. Active on 16-bit PCM only (what the sink converts to); an
  *  encoded (passthrough) stream never reaches a processor, which is why [OwnTVRenderersFactory] stops
- *  passthrough while either switch is on. */
+ *  passthrough while any of the three switches is on. */
 @UnstableApi
 class AudioDynamicsProcessor : BaseAudioProcessor() {
     private var dynamics: AudioDynamics? = null
@@ -204,15 +301,16 @@ class AudioDynamicsProcessor : BaseAudioProcessor() {
         val out = replaceOutputBuffer(bytes)
         val night = AudioDynamics.nightMode
         val level = AudioDynamics.levelling
+        val voice = AudioDynamics.dialogue
         val d = dynamics
-        if (d == null || (!night && !level)) {
+        if (d == null || (!night && !level && !voice)) {
             out.put(inputBuffer)
         } else {
             val count = bytes / 2
             if (scratch.size < count) scratch = ShortArray(count)
             inputBuffer.order(ByteOrder.nativeOrder()).asShortBuffer().get(scratch, 0, count)
             inputBuffer.position(inputBuffer.position() + count * 2)
-            d.process(scratch, count, night, level)
+            d.process(scratch, count, night, level, voice)
             out.asShortBuffer().put(scratch, 0, count)
             out.position(count * 2)
         }
