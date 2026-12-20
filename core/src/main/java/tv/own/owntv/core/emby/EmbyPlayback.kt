@@ -69,7 +69,15 @@ object EmbyPlayback {
      * glcn: one of the files the server holds for a title — the 4K and the 1080 of the same film, say. [height] is
      * the picture's height when the server reports it (0 when it does not), [bytes] the file's size.
      */
-    data class Version(val id: String, val name: String, val height: Int, val bytes: Long, val codec: String?)
+    data class Version(
+        val id: String,
+        val name: String,
+        val height: Int,
+        val bytes: Long,
+        val codec: String?,
+        /** What the server calls the picture's range — "SDR", "HDR10", "DOVI"… Blank when it does not say. */
+        val range: String,
+    )
 
     /**
      * glcn: the files the server has for the title behind [streamUrl], the biggest picture first. Empty when the URL
@@ -95,18 +103,20 @@ object EmbyPlayback {
                     val id = o.optString("Id").takeIf { it.isNotBlank() } ?: return@mapNotNull null
                     var height = 0
                     var codec: String? = null
+                    var range = String()
                     val streams = o.optJSONArray("MediaStreams")
                     for (j in 0 until (streams?.length() ?: 0)) {
                         val st = streams?.optJSONObject(j) ?: continue
                         if (st.optString("Type") != "Video") continue
                         height = st.optInt("Height", 0)
                         codec = st.optString("Codec").takeIf { it.isNotBlank() }
+                        range = st.optString("VideoRangeType").ifBlank { st.optString("VideoRange") }
                         break
                     }
                     val name = o.optString("Name").takeIf { it.isNotBlank() }
                         ?: o.optString("Path").substringAfterLast('/').takeIf { it.isNotBlank() }
                         ?: id
-                    Version(id, name, height, o.optLong("Size", 0L), codec)
+                    Version(id, name, height, o.optLong("Size", 0L), codec, range)
                 }
             }
         }.getOrNull().orEmpty()
