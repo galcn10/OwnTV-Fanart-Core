@@ -2387,6 +2387,8 @@
 1	log	core/src/main/java/tv/own/owntv/core/epg/EpgAutoMatcher.kt	applied=${applied.size} review=${review.size} withheld=$withheld
 1	log	core/src/main/java/tv/own/owntv/core/epg/EpgAutoMatcher.kt	channels=${channels.size} unmatched=${unmatched.size}
 1	log	core/src/main/java/tv/own/owntv/core/epg/EpgAutoMatcher.kt	epg_automatch candidates=${candidates.size} withProgrammes=${idsWithProgrammes.size}
+1	log	core/src/main/java/tv/own/owntv/core/epg/EpgAutoMatcher.kt	guide-match ${unmatched.size}/${channels.size}ch x${candidates.size}
+1	log	core/src/main/java/tv/own/owntv/core/epg/EpgAutoMatcher.kt	took=${SystemClock.elapsedRealtime() - startedAt}ms
 1	log	core/src/main/java/tv/own/owntv/core/epg/EpgAutoMatcher.kt	totalMs=${SystemClock.elapsedRealtime() - startedAt}
 1	empty	core/src/main/java/tv/own/owntv/core/epg/EpgDedupe.kt	\0
 1	regex	core/src/main/java/tv/own/owntv/core/epg/EpgDedupe.kt	\\s+
@@ -3184,6 +3186,7 @@
 1	technical	core/src/main/java/tv/own/owntv/core/live/ProviderTags.kt	⁰¹²³⁴⁵⁶⁷⁸⁹
 1	technical	core/src/main/java/tv/own/owntv/core/live/SportsNow.kt	eurocup
 1	technical	core/src/main/java/tv/own/owntv/core/live/SportsNow.kt	primera feb
+1	log	core/src/main/java/tv/own/owntv/core/live/SportsNow.kt	sports-scan ${channels.size}ch took=${SystemClock.elapsedRealtime() - startedAt}ms
 4	technical	core/src/main/java/tv/own/owntv/core/live/VodSections.kt	\0
 1	technical	core/src/main/java/tv/own/owntv/core/live/VodSections.kt	$it
 1	technical	core/src/main/java/tv/own/owntv/core/live/VodSections.kt	[^a-z0-9]+

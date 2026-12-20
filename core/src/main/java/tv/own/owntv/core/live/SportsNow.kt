@@ -1,5 +1,6 @@
 package tv.own.owntv.core.live
 
+import android.os.SystemClock
 import tv.own.owntv.core.customize.CustomizeKeys
 import tv.own.owntv.core.customize.SectionCustomizations
 import tv.own.owntv.core.database.dao.ChannelDao
@@ -34,12 +35,19 @@ class SportsNow(
         followed: Set<String> = emptySet(),
     ): List<Entry> {
         if (sourceIds.isEmpty()) return emptyList()
+        val startedAt = SystemClock.elapsedRealtime()
         val channels = channelDao.allForSources(sourceIds, MAX_CHANNELS)
             .filter { CustomizeKeys.channel(it) !in cust.hiddenItems }
             .map { ch -> cust.itemNames[CustomizeKeys.channel(ch)]?.let { ch.copy(name = it) } ?: ch }
         if (channels.isEmpty()) return emptyList()
         val byId = channels.associateBy { it.id }
         val slice = guide.slice(channels, cust, globalShiftMinutes, now, now + 1)
+        // glcn: this row is read out of every channel in the lists, so what it costs grows with the lineup and it
+        // is paid on every build of Inicio, the row hidden or not -- Destacados draws from the same find. The
+        // report carries the size of that scan so the next slow start says whether this is where the time went.
+        tv.own.owntv.core.util.Perf.stamp(
+            "sports-scan ${channels.size}ch took=${SystemClock.elapsedRealtime() - startedAt}ms",
+        )
         return slice.mapNotNull { (id, rows) ->
             val ch = byId[id] ?: return@mapNotNull null
             val p = rows.filter { now in it.startMs until it.stopMs }.maxByOrNull { it.startMs } ?: return@mapNotNull null

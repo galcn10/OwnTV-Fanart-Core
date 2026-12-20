@@ -127,6 +127,14 @@ class EpgAutoMatcher(
                     "applied=${applied.size} review=${review.size} withheld=$withheld " +
                     "totalMs=${SystemClock.elapsedRealtime() - startedAt}"
             }
+            // glcn: and in the exported report too, not only a maintainer's logcat. A guide that takes its time to
+            // settle is the commonest complaint on a big lineup, and without the three numbers behind it -- how
+            // many channels were scored, against how many guide channels, for how long -- there is nothing to tell
+            // a slow scan from a slow download.
+            tv.own.owntv.core.util.Perf.stamp(
+                "guide-match ${unmatched.size}/${channels.size}ch x${candidates.size} " +
+                    "took=${SystemClock.elapsedRealtime() - startedAt}ms",
+            )
             AutoMatchOutcome(
                 applied = applied,
                 review = review.sortedByDescending { it.score },
