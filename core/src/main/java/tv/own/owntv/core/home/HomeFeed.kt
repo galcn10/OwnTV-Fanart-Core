@@ -326,8 +326,15 @@ class HomeFeedReader(
             val sportsAsync = async {
                 if ((HomeRow.SPORTS_NOW !in config.visibleOrder && HomeRow.FEATURED !in config.visibleOrder) || liveIds.isEmpty()) emptyList()
                 else runCatching {
+                    // glcn: who they follow, so their own matches lead the row instead of whatever was found first.
+                    val mine = runCatching {
+                        settings.sportsConfig(profileId).first().teams
+                            .flatMap { listOf(it.name, it.abbreviation) }
+                            .filter { it.length > 2 }
+                            .mapTo(mutableSetOf()) { it.lowercase() }
+                    }.getOrDefault(emptySet())
                     tv.own.owntv.core.live.SportsNow(channelDao, guide)
-                        .find(liveIds.toList(), hidden.live, settings.epgOffsetMinutes.first())
+                        .find(liveIds.toList(), hidden.live, settings.epgOffsetMinutes.first(), followed = mine)
                         .filterNot { isChannelHidden(it.channel, hidden) || isBarChannel(it.channel) }
                         .take(SPORTS_ROW_LIMIT)
                 }.getOrDefault(emptyList())

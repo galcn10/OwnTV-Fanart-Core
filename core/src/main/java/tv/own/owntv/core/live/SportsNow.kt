@@ -24,6 +24,14 @@ class SportsNow(
         cust: SectionCustomizations,
         globalShiftMinutes: Int,
         now: Long = System.currentTimeMillis(),
+        /**
+         * glcn: the sides the person follows, lower case — their names and short names. This row is found by
+         * reading every channel in the lists, so it knows nothing of countries or leagues: with lists from more
+         * than one country it came out a jumble of whatever sport happened to be on. What they follow is ranked
+         * first. It only orders, never drops, so a name that fails to match costs nothing and an empty set leaves
+         * the row exactly as it was.
+         */
+        followed: Set<String> = emptySet(),
     ): List<Entry> {
         if (sourceIds.isEmpty()) return emptyList()
         val channels = channelDao.allForSources(sourceIds, MAX_CHANNELS)
@@ -42,7 +50,11 @@ class SportsNow(
             // same family ("M+DEPORTESHD", "M+ DEPORTES"), shows once, on its HD channel.
             .sortedByDescending { HD_NAME.containsMatchIn(it.channel.name) }
             .distinctBy { it.programme.title.lowercase().trim() + "|" + it.programme.startMs }
-            .sortedWith(compareByDescending<Entry> { isLive(it.programme) }.thenBy { it.programme.startMs })
+            .sortedWith(
+                compareByDescending<Entry> { isLive(it.programme) }
+                    .thenByDescending { e -> followed.any { it in e.programme.title.lowercase() || it in e.channel.name.lowercase() } }
+                    .thenBy { it.programme.startMs },
+            )
     }
 
     companion object {
