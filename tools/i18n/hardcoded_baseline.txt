@@ -146,7 +146,6 @@
 1	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	/Sessions/Playing/Progress
 1	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	/Sessions/Playing/Stopped
 1	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	CanSeek
-1	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	Codec
 1	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	DirectPlay
 1	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	DisplayTitle
 1	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	Emby $index
@@ -157,11 +156,9 @@
 1	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	IsPaused
 1	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	ItemId
 1	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	Language
-1	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	MediaStreams
 1	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	PlayMethod
 1	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	PositionTicks
 1	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	Subtitle
-1	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	Type
 1	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	\\s+
 1	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	^(https?://.+?)/Videos/([0-9A-Za-z]+)/stream[^?]*\\?(?:.*&)?api_key=([^&]+)
 1	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	ass

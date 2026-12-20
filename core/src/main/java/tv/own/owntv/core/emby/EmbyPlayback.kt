@@ -66,6 +66,61 @@ object EmbyPlayback {
     fun isEmbyUrl(url: String?): Boolean = parse(url) != null
 
     /**
+     * glcn: one of the files the server holds for a title — the 4K and the 1080 of the same film, say. [height] is
+     * the picture's height when the server reports it (0 when it does not), [bytes] the file's size.
+     */
+    data class Version(val id: String, val name: String, val height: Int, val bytes: Long, val codec: String?)
+
+    /**
+     * glcn: the files the server has for the title behind [streamUrl], the biggest picture first. Empty when the URL
+     * is not one of Emby's, when the server will not say, or when there is only one — nothing to choose between.
+     *
+     * This asks PlaybackInfo, the same call the Emby app makes before it plays. Not to be confused with the single
+     * source [playbackInfo] already reads: that one is for telling the server what is playing, not for choosing.
+     */
+    fun versionsOf(streamUrl: String?): List<Version> {
+        val ref = parse(streamUrl) ?: return emptyList()
+        val list = runCatching {
+            val user = tv.own.owntv.core.sync.EmbyBridge.userFor(ref.api, ref.token)
+            val req = Request.Builder().url("${ref.api}/Items/${ref.itemId}/PlaybackInfo" + (user?.let { "?UserId=$it" } ?: String()))
+                .header("X-Emby-Token", ref.token)
+                .header("X-Emby-Authorization", "Emby Client=\"OwnTV\", Device=\"OwnTV\", DeviceId=\"$DEVICE_ID\", Version=\"1.0\", Token=\"${ref.token}\"")
+                .post("{}".toRequestBody("application/json".toMediaType()))
+                .build()
+            client.newCall(req).execute().use { r ->
+                if (!r.isSuccessful) { note("PlaybackInfo versions item=${ref.itemId} → ${r.code}"); return@runCatching emptyList<Version>() }
+                val sources = JSONObject(r.body?.string().orEmpty()).optJSONArray("MediaSources") ?: return@runCatching emptyList<Version>()
+                (0 until sources.length()).mapNotNull { i ->
+                    val o = sources.optJSONObject(i) ?: return@mapNotNull null
+                    val id = o.optString("Id").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                    var height = 0
+                    var codec: String? = null
+                    val streams = o.optJSONArray("MediaStreams")
+                    for (j in 0 until (streams?.length() ?: 0)) {
+                        val st = streams?.optJSONObject(j) ?: continue
+                        if (st.optString("Type") != "Video") continue
+                        height = st.optInt("Height", 0)
+                        codec = st.optString("Codec").takeIf { it.isNotBlank() }
+                        break
+                    }
+                    val name = o.optString("Name").takeIf { it.isNotBlank() }
+                        ?: o.optString("Path").substringAfterLast('/').takeIf { it.isNotBlank() }
+                        ?: id
+                    Version(id, name, height, o.optLong("Size", 0L), codec)
+                }
+            }
+        }.getOrNull().orEmpty()
+        return if (list.size < 2) emptyList() else list.sortedWith(compareByDescending<Version> { it.height }.thenByDescending { it.bytes })
+    }
+
+    /** glcn: [streamUrl] pointed at one of the files [versionsOf] returned. */
+    fun urlForVersion(streamUrl: String, versionId: String): String {
+        val stripped = streamUrl.replace(Regex("""[?&]MediaSourceId=[^&]*"""), String())
+        val sep = if (stripped.contains('?')) "&" else "?"
+        return "$stripped${sep}MediaSourceId=$versionId"
+    }
+
+    /**
      * The player's current stream changed (null = stopped). [position] and [playing] are read while
      * the stream plays; both must be cheap and safe from any thread.
      */

@@ -2248,9 +2248,11 @@
 4	technical	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	\0
 1	log	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	$1=…
 1	log	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	$path item=${ref.itemId} → ${it.javaClass.simpleName}
+1	uri	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	$stripped${sep}MediaSourceId=$versionId
 1	log	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	${it.scheme}://${it.host}:${it.port}
-1	technical	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	${ref.api}/Items/${ref.itemId}/PlaybackInfo
+2	uri	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	${ref.api}/Items/${ref.itemId}/PlaybackInfo
 1	url	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	${ref.api}/Sessions?DeviceId=$DEVICE_ID
+1	uri	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	&
 1	technical	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	($why)
 1	log	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	(?i)(api_key|ApiKey|X-Emby-Token)=[^&]+
 1	technical	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	-
@@ -2258,28 +2260,39 @@
 1	log	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	/Progress
 1	url	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	/Users/$user/PlayedItems/${ref.itemId}
 1	log	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	/Videos/
-1	technical	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	?UserId=$it
+1	uri	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	?
+2	uri	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	?UserId=$it
 2	technical	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	Authorization
-1	technical	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	Emby Client="OwnTV", Device="OwnTV", DeviceId="$DEVICE_ID", Version="1.0", Token="${ref.token}"
+2	json	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	Codec
+2	protocol	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	Emby Client="OwnTV", Device="OwnTV", DeviceId="$DEVICE_ID", Version="1.0", Token="${ref.token}"
 1	log	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	HH:mm:ss
-2	technical	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	Id
+1	json	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	Height
+3	json	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	Id
 1	technical	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	MediaBrowser Client="OwnTV", Device="OwnTV", DeviceId="$DEVICE_ID", Version="1.0", Token="${ref.token}"
 1	technical	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	MediaBrowser Client="OwnTV", Device="OwnTV", DeviceId="owntv-glcn", Version="1.0", Token="${ref.token}"
 1	technical	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	MediaSourceId
-2	technical	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	MediaSources
+3	json	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	MediaSources
+2	json	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	MediaStreams
+1	json	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	Name
+1	json	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	Path
 2	technical	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	PlaySessionId
 1	technical	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	PlaybackInfo item=${ref.itemId} → ${r.code}
+1	log	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	PlaybackInfo versions item=${ref.itemId} → ${r.code}
+1	json	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	Size
+2	json	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	Type
 1	technical	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	UserId
-2	technical	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	X-Emby-Authorization
-4	technical	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	X-Emby-Token
-2	technical	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	application/json
+1	json	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	Video
+3	protocol	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	X-Emby-Authorization
+5	protocol	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	X-Emby-Token
+1	uri	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	[?&]MediaSourceId=[^&]*
+3	protocol	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	application/json
 1	log	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	markPlayed item=${ref.itemId} → no user
 1	log	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	markPlayed: no user for the item
 1	log	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	not read as Emby: ${redact(url)}
 1	technical	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	owntv-glcn
 1	log	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	stream from $it (not a server item)
 1	log	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	stream item=${next.itemId} on ${next.api}
-1	technical	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	{}
+2	protocol	core/src/main/java/tv/own/owntv/core/emby/EmbyPlayback.kt	{}
 1	technical	core/src/main/java/tv/own/owntv/core/emby/EmbyTmdb.kt	a
 1	technical	core/src/main/java/tv/own/owntv/core/emby/EmbyTmdb.kt	f
 1	technical	core/src/main/java/tv/own/owntv/core/emby/EmbyTmdb.kt	glcn_emby_tmdb.json
