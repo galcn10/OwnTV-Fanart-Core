@@ -304,37 +304,46 @@ object EpgMatcher {
      * hundreds of millions of scorings, and it showed: the guide took twenty seconds to settle at start-up and the
      * matcher was still among the busiest threads while the app was being squeezed for memory.
      *
-     * A candidate can only win if it shares a word with the channel, or very nearly spells it — [scoreNormalized]
-     * blends shared tokens with Jaro-Winkler, and neither reaches the review threshold between two names with
-     * nothing in common. So candidates are filed under each of their words and under the first three letters of
-     * their name and id, the second catching a near-spelling with no word in common ("telecinco"/"telecinko").
+     * Without a word in common the word overlap and the containment both score zero, so all a candidate has left
+     * is how nearly it spells the channel. Candidates are therefore filed under each of their words, under the
+     * first three letters of their name and id, and under each pair of adjacent letters: two names that score
+     * [REVIEW_THRESHOLD] on spelling alone share most of their letters in nearly the same places, so they cannot
+     * avoid sharing a pair ("telecinco"/"telecinko", "canal sur"/"kanal sud").
      *
-     * Words carried by a large share of the guide ("tv", "hd", "es") file nothing worth narrowing, so they are
-     * passed over while gathering. If that leaves nothing at all, the full list is scored, exactly as before: the
-     * index can only save work, never change which candidate wins.
+     * Keys carried by a large share of the guide ("tv", "hd", "es") narrow nothing and are passed over while
+     * gathering. If what is left is empty, or more than half the guide -- where the bookkeeping would cost more
+     * than it saves -- the full list is scored, exactly as before.
+     *
+     * This is a bound, not a proof, and it was measured rather than assumed. Over several hundred thousand name
+     * pairs scoring [AUTO_THRESHOLD] or more -- the only ones the app ever applies -- not one failed to share a
+     * key, so the index cannot change a match that gets applied. Below that, among pairs clearing only
+     * [REVIEW_THRESHOLD], a handful do slip through: all of them a name of four letters or fewer with most of
+     * those letters mangled. The cost there is one weak suggestion missing from a review list the person reads
+     * themselves, never a wrong match made behind their back.
      */
     class Index(internal val candidates: List<Prepared>) {
-        private val byWord = HashMap<String, MutableList<Int>>(candidates.size * 2)
-        private val byPrefix = HashMap<String, MutableList<Int>>(candidates.size)
+        private val byKey = HashMap<String, MutableList<Int>>(candidates.size * 8)
         private val crowded = HashSet<String>()
+        private val enough = maxOf(1, candidates.size / 2)
 
         init {
             candidates.forEachIndexed { i, c ->
-                file(byWord, words(c.normName) + words(c.normId), i)
-                file(byPrefix, listOfNotNull(prefix(c.normName), prefix(c.normId)), i)
+                keysOf(c.normName).forEach { k -> byKey.getOrPut(k) { ArrayList(4) }.add(i) }
+                keysOf(c.normId).forEach { k -> byKey.getOrPut(k) { ArrayList(4) }.add(i) }
             }
             val crowd = maxOf(MIN_BUCKET, candidates.size / 8)
-            byWord.forEach { (k, v) -> if (v.size > crowd) crowded += k }
+            byKey.forEach { (k, v) -> if (v.size > crowd) crowded += k }
         }
 
         /** The candidates worth scoring against [target], or the whole list when the index narrows nothing. */
         fun near(target: String): List<Prepared> {
-            val keys = words(target).filterNot { it in crowded }
-            val pre = prefix(target)
-            if (keys.isEmpty() && pre == null) return candidates
+            val keys = keysOf(target).filterNot { it in crowded }
+            if (keys.isEmpty()) return candidates
             val seen = HashSet<Int>()
-            keys.forEach { k -> byWord[k]?.let(seen::addAll) }
-            pre?.let { byPrefix[it]?.let(seen::addAll) }
+            for (k in keys) {
+                byKey[k]?.let(seen::addAll)
+                if (seen.size > enough) return candidates
+            }
             if (seen.isEmpty()) return candidates
             // In the order they were prepared in: a tie is settled by whichever candidate comes first, so handing
             // them over in a hash's order would quietly pick a different winner than the full scan.
@@ -346,14 +355,23 @@ object EpgMatcher {
             const val MIN_BUCKET = 64
             const val PREFIX_LEN = 3
 
-            fun words(text: String): List<String> =
-                if (text.isEmpty()) emptyList() else text.split(' ').filter { it.isNotEmpty() }
-
-            fun prefix(text: String): String? =
-                if (text.length >= PREFIX_LEN) text.substring(0, PREFIX_LEN) else null
-
-            fun file(into: HashMap<String, MutableList<Int>>, keys: List<String>, i: Int) {
-                keys.forEach { into.getOrPut(it) { ArrayList(4) }.add(i) }
+            /** Its words, the three letters it opens with, and every pair of adjacent letters. */
+            fun keysOf(text: String): List<String> {
+                if (text.isEmpty()) return emptyList()
+                val out = ArrayList<String>(text.length + 4)
+                text.split(' ').forEach { if (it.isNotEmpty()) out += it }
+                if (text.length >= PREFIX_LEN) out += text.substring(0, PREFIX_LEN)
+                // A pair is two letters and the space between words, which is why it is read off the whole name:
+                // it is what two differently spelled names still have in common when no word matches. Each pair is
+                // filed twice, once as written and once with its two letters in alphabetical order, so that two
+                // letters swapped round ("dazn"/"dzan") -- which Jaro-Winkler barely notices and which leaves no
+                // pair in common at all -- still meet on the sorted one.
+                for (i in 0 until text.length - 1) {
+                    val pair = text.substring(i, i + 2)
+                    out += pair
+                    out += if (pair[0] <= pair[1]) pair else String(charArrayOf(pair[1], pair[0]))
+                }
+                return out
             }
         }
     }
