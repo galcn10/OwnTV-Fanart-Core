@@ -296,6 +296,75 @@ object EpgMatcher {
         minScore: Double = REVIEW_THRESHOLD,
     ): Result? = bestEpgMatchPrepared(channelName, prepare(candidates), minScore)
 
+    /**
+     * glcn: an index over prepared candidates, so a channel is scored against the few that could plausibly win
+     * rather than against every one of them.
+     *
+     * The scan was channels × candidates, every pair. On a 15,000-channel lineup against a full guide that is
+     * hundreds of millions of scorings, and it showed: the guide took twenty seconds to settle at start-up and the
+     * matcher was still among the busiest threads while the app was being squeezed for memory.
+     *
+     * A candidate can only win if it shares a word with the channel, or very nearly spells it — [scoreNormalized]
+     * blends shared tokens with Jaro-Winkler, and neither reaches the review threshold between two names with
+     * nothing in common. So candidates are filed under each of their words and under the first three letters of
+     * their name and id, the second catching a near-spelling with no word in common ("telecinco"/"telecinko").
+     *
+     * Words carried by a large share of the guide ("tv", "hd", "es") file nothing worth narrowing, so they are
+     * passed over while gathering. If that leaves nothing at all, the full list is scored, exactly as before: the
+     * index can only save work, never change which candidate wins.
+     */
+    class Index(internal val candidates: List<Prepared>) {
+        private val byWord = HashMap<String, MutableList<Int>>(candidates.size * 2)
+        private val byPrefix = HashMap<String, MutableList<Int>>(candidates.size)
+        private val crowded = HashSet<String>()
+
+        init {
+            candidates.forEachIndexed { i, c ->
+                file(byWord, words(c.normName) + words(c.normId), i)
+                file(byPrefix, listOfNotNull(prefix(c.normName), prefix(c.normId)), i)
+            }
+            val crowd = maxOf(MIN_BUCKET, candidates.size / 8)
+            byWord.forEach { (k, v) -> if (v.size > crowd) crowded += k }
+        }
+
+        /** The candidates worth scoring against [target], or the whole list when the index narrows nothing. */
+        fun near(target: String): List<Prepared> {
+            val keys = words(target).filterNot { it in crowded }
+            val pre = prefix(target)
+            if (keys.isEmpty() && pre == null) return candidates
+            val seen = HashSet<Int>()
+            keys.forEach { k -> byWord[k]?.let(seen::addAll) }
+            pre?.let { byPrefix[it]?.let(seen::addAll) }
+            if (seen.isEmpty()) return candidates
+            // In the order they were prepared in: a tie is settled by whichever candidate comes first, so handing
+            // them over in a hash's order would quietly pick a different winner than the full scan.
+            return seen.sorted().map { candidates[it] }
+        }
+
+        private companion object {
+            /** Below this a bucket narrows enough to be worth following, however large the guide. */
+            const val MIN_BUCKET = 64
+            const val PREFIX_LEN = 3
+
+            fun words(text: String): List<String> =
+                if (text.isEmpty()) emptyList() else text.split(' ').filter { it.isNotEmpty() }
+
+            fun prefix(text: String): String? =
+                if (text.length >= PREFIX_LEN) text.substring(0, PREFIX_LEN) else null
+
+            fun file(into: HashMap<String, MutableList<Int>>, keys: List<String>, i: Int) {
+                keys.forEach { into.getOrPut(it) { ArrayList(4) }.add(i) }
+            }
+        }
+    }
+
+    /** [bestEpgMatchPrepared] against only the candidates [index] holds near [channelName]. */
+    fun bestEpgMatchIndexed(channelName: String, index: Index, minScore: Double = REVIEW_THRESHOLD): Result? {
+        val target = normalizeForEpg(channelName)
+        if (target.isEmpty()) return null
+        return bestEpgMatchPrepared(channelName, index.near(target), minScore)
+    }
+
     /** [bestEpgMatch] over a pre-[prepare]d candidate list — the hot path for bulk auto-matching. */
     fun bestEpgMatchPrepared(
         channelName: String,
@@ -343,13 +412,15 @@ object EpgMatcher {
         if (channelNames.size < PARALLEL_MIN_ITEMS) {
             return channelNames.map { bestEpgMatchPrepared(it, candidates, minScore) }
         }
+        // Built once for the whole run: the cost of filing every candidate is paid back by the first few channels.
+        val index = Index(candidates)
         val workers = kotlin.math.max(2, Runtime.getRuntime().availableProcessors())
         val chunkSize = (channelNames.size + workers - 1) / workers
         return coroutineScope {
             channelNames.chunked(chunkSize)
                 .map { chunk ->
                     async(Dispatchers.Default) {
-                        chunk.map { bestEpgMatchPrepared(it, candidates, minScore) }
+                        chunk.map { bestEpgMatchIndexed(it, index, minScore) }
                     }
                 }
                 .flatMap { it.await() }

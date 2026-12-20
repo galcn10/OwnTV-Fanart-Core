@@ -142,6 +142,35 @@ class EpgMatcherTest {
     }
 
     @Test
+    fun bulk_indexedScanAgreesWithFullScan() = runBlocking {
+        // glcn: the bulk path files candidates under their words and the first letters of their name, and scores a
+        // channel only against the ones it finds there. That can only be a saving if it never changes the winner,
+        // so the fixture is built out of the cases where it could: a near-spelling with no word in common
+        // ("telecinko"/"Telecinco"), a name whose every word is carried by most of the guide ("TV HD"), a lone
+        // word, and names that match nothing. Both paths must agree on every one, id and score.
+        val candidates = EpgMatcher.prepare(
+            (1..400).map { EpgMatcher.Candidate("tv.hd.$it", "TV HD $it") } +
+                listOf(
+                    EpgMatcher.Candidate("t5.es", "Telecinco"),
+                    EpgMatcher.Candidate("la1.es", "La 1"),
+                    EpgMatcher.Candidate("la7.it", "La 7"),
+                    EpgMatcher.Candidate("eurosport1", "Eurosport 1"),
+                    EpgMatcher.Candidate("movistarplus", "Movistar Plus+"),
+                ),
+        )
+        val names = listOf("telecinko", "TELE CINCO", "La1 HD", "La 7 HD", "TV HD", "HD", "Eurosport1 ᴴᴰ",
+            "Movistar Plus", "Zzz No Candidate", "tv.hd.37") + (1..400).map { "TV HD $it FHD" }
+
+        val full = names.map { EpgMatcher.bestEpgMatchPrepared(it, candidates) }
+        val indexed = EpgMatcher.bestEpgMatchBulk(names, candidates)
+
+        assertEquals(full.map { it?.epgChannelId }, indexed.map { it?.epgChannelId })
+        assertEquals(full.map { it?.score }, indexed.map { it?.score })
+        assertTrue("the fixture must exercise both hits and misses",
+            indexed.any { it != null } && indexed.any { it == null })
+    }
+
+    @Test
     fun bulk_handlesEmptyInputs() = runBlocking {
         val candidates = EpgMatcher.prepare(listOf(EpgMatcher.Candidate("cnn.us", "CNN")))
         assertEquals(emptyList<EpgMatcher.Result?>(), EpgMatcher.bestEpgMatchBulk(emptyList(), candidates))
