@@ -51,6 +51,14 @@ object EmbyPlayback {
     private var ticker: Job? = null
     @Volatile private var lastPositionMs: Long = 0L
 
+    /**
+     * glcn: whether this is a stream off an Emby server at all, without asking the server anything.
+     *
+     * A series queue asks this before hanging a version lookup off each episode: on any other kind of source the
+     * lookup would be a request that cannot succeed, made once per episode.
+     */
+    fun isEmbyItem(url: String?): Boolean = parse(url) != null
+
     private fun parse(url: String?): Ref? {
         val m = url?.let { URL_RE.find(it) } ?: return null
         return Ref(m.groupValues[1], m.groupValues[2], m.groupValues[3])
