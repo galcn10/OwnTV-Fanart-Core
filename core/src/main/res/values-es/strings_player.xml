@@ -22,7 +22,7 @@
     <string name="player_go_live">Ir al directo</string>
     <string name="player_timeshift_resume_title">¿Continuar donde lo dejaste?</string>
     <string name="player_timeshift_resume_message">Este canal se guardó mientras no estabas.</string>
-    <string name="player_previous_channel">Canal anterior</string>
+    <string name="player_previous_channel">Último canal</string>
     <string name="player_tool_sources">Fuentes</string>
     <string name="player_sources_none">No se ha encontrado otra versión de este canal.</string>
     <string name="player_next_channel_in_list">Canal siguiente</string>
