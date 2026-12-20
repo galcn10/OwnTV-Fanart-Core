@@ -22,7 +22,14 @@ class WatchMatcherTennisTest {
         ),
     )
 
-    private fun hit(m: Match, title: String) = WatchMatcher.hit(WatchMatcher.Keys(m), TeamNames.tokens(title).toSet())
+    // glcn: the same two readings of the title the app itself hands the matcher -- its tokens as a set, and its
+    // competition words in order. The third argument arrived with the league check and this helper was left
+    // behind, so every test in core stopped compiling and none of them has run since.
+    private fun hit(m: Match, title: String) = WatchMatcher.hit(
+        WatchMatcher.Keys(m),
+        TeamNames.tokens(title).toSet(),
+        CompetitionNames.words(title),
+    )
 
     @Test fun `players named in the title`() {
         assertEquals(WatchMatcher.Hit.CONFIRMED, hit(final(), "Final: Davidovich – Jodar T2026 · Torneo de Shanghai"))
