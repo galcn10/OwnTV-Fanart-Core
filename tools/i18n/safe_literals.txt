@@ -9190,6 +9190,7 @@
 1	log	player-core/src/main/java/tv/own/owntv/player/LiveTuneController.kt	stalker resolve failed
 1	log	player-core/src/main/java/tv/own/owntv/player/LiveTuneController.kt	starting mpv for '${channel.name}' — reason=$reason
 1	log	player-core/src/main/java/tv/own/owntv/player/LiveTuneController.kt	the ExoPlayer preview had already failed
+1	log	player-core/src/main/java/tv/own/owntv/player/LiveTuneController.kt	the box's video decoder is not answering — restart the box
 2	log	player-core/src/main/java/tv/own/owntv/player/LiveTuneController.kt	the portal gave no link for it
 1	log	player-core/src/main/java/tv/own/owntv/player/LiveTuneController.kt	timeshift: '${channel.name}' cannot be saved — playing it directly
 1	log	player-core/src/main/java/tv/own/owntv/player/LiveTuneController.kt	timeshift: '${channel.name}' plays from its saved copy
@@ -9533,6 +9534,7 @@
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	chapter-list/$i/title
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	chapter-list/count
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	clip
+1	regex	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	codecexception|failed to flush codec|amediacodec:.*illegalstateexception
 9	protocol	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	container-fps
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	core-idle
 1	preference-key	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	correct-downscaling

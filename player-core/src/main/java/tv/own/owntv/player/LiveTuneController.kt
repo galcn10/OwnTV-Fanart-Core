@@ -1036,7 +1036,14 @@ class LiveTuneController(
             // alarm stops an engine — on mpv's side the shared player, which may be showing a film.
             if (!ladder.owns(channel.streamUrl)) return@launch
             if (!isCurrent(token)) return@launch
-            val detail = "no picture within ${armedBudgetMs / 1000}s of tuning"
+            // glcn: say which of the two it is. A channel that cannot be played and a box whose decoder has
+            // stopped answering look identical from here -- sound and no picture -- but only one of them is
+            // worth trying another channel for, and the other is not fixed by anything the app can do.
+            val detail = if (DecoderHealth.refusing) {
+                "the box's video decoder is not answering — restart the box"
+            } else {
+                "no picture within ${armedBudgetMs / 1000}s of tuning"
+            }
             engineLog("'${channel.name}' — giving up: $detail")
             host.recordLadderEvent(_liveOnExo.value, PlayerFailureReason.LIVE_NO_FALLBACK, "'${channel.name}': $detail")
             exoWatchJob?.cancel()

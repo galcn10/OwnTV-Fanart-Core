@@ -639,6 +639,19 @@ class OwnTVPlayer(
         // glcn: also the hardware decoder refusing the stream's profile outright (MPEG-2 4:2:2 on a SHIELD), or an Amlogic
         // decoder refusing the direct video surface (sound, never a picture) — software plays both.
         val SOFTWARE_ON_DIRECT_RX = Regex("failed to create hw uploader|can't find video conversion|_mediacodec: unsupported or unknown profile|setportmode on output to dynamicanwbuffer failed", RegexOption.IGNORE_CASE)
+        /**
+         * glcn: the box's own video decoder refusing, which is not the stream's fault and not ours.
+         *
+         * MediaCodec can be left in a state it never comes out of -- after a long session, or a decoder never
+         * released -- and from then on every channel opens its sound and no picture, whatever the source and
+         * whichever engine asks, because both ask the same decoder. It cost an afternoon of hunting the stream
+         * and the server before the real answer turned out to be restarting the box, so when these appear the
+         * giving-up line says so.
+         */
+        val DECODER_REFUSING_RX = Regex(
+            "codecexception|failed to flush codec|amediacodec:.*illegalstateexception",
+            RegexOption.IGNORE_CASE,
+        )
         /** FFmpeg's first probe on the copy path: it asks for the surface format, is refused (copy has no
          *  surface by design) and carries on in buffer mode. Not a failure there — only on the direct path. */
         val COPY_PROBE_NOISE_RX = Regex("both surface and native_window are null", RegexOption.IGNORE_CASE)
@@ -1810,6 +1823,7 @@ class OwnTVPlayer(
             // glcn: the decoder hands out software frames the direct surface cannot show (MPEG-2 on a
             // phone without an MPEG-2 hardware decoder).
             if (SOFTWARE_ON_DIRECT_RX.containsMatchIn(t)) load.softwareFramesOnDirect = true
+            if (DECODER_REFUSING_RX.containsMatchIn(t)) DecoderHealth.refused()
             if (load.fileLoaded && VIDEO_CHAIN_FAILED_RX.containsMatchIn(t)) videoChainFailed.complete(Unit)
             // "Failed to open / loading failed" is the CONSEQUENCE — don't let it overwrite a more specific
             // cause already captured for this load (e.g. "HTTP error 400", an SSL error, a codec message).
@@ -2251,6 +2265,8 @@ class OwnTVPlayer(
         }
         override fun onFirstFrame() {
             _buffering.value = false; setFreezeFrame(null)
+            // A picture arrived, so whatever the decoder was refusing before, it is not refusing now.
+            DecoderHealth.playing()
             // Exo owns this VOD as an engine (fallback/preferred): re-list previously downloaded subs,
             // same as mpv's FILE_LOADED hook. Re-fires after each side-load re-prepare, but the
             // restore path no-ops when there's nothing new to attach.
