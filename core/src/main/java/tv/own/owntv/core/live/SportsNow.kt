@@ -35,6 +35,15 @@ class SportsNow(
         followed: Set<String> = emptySet(),
     ): List<Entry> {
         if (sourceIds.isEmpty()) return emptyList()
+        // glcn: what was found a moment ago, rather than finding it again.
+        //
+        // Inicio is built again whenever anything on it changes, and each build asked this afresh: on a
+        // 14,000-channel lineup the scan took between one and five seconds and it ran six times in the first
+        // twelve minutes, for a row of twenty entries that cannot have changed in between. A programme runs for
+        // the best part of an hour; half a minute of memory costs nothing in freshness and takes the scan off
+        // every build but the first.
+        val key = Key(sourceIds, cust, globalShiftMinutes, followed)
+        kept?.takeIf { it.key == key && now - it.at < KEEP_MS }?.let { return it.entries }
         val startedAt = SystemClock.elapsedRealtime()
         val channels = channelDao.allForSources(sourceIds, MAX_CHANNELS)
             .filter { CustomizeKeys.channel(it) !in cust.hiddenItems }
@@ -48,7 +57,7 @@ class SportsNow(
         tv.own.owntv.core.util.Perf.stamp(
             "sports-scan ${channels.size}ch took=${SystemClock.elapsedRealtime() - startedAt}ms",
         )
-        return slice.mapNotNull { (id, rows) ->
+        return found(key, now, slice.mapNotNull { (id, rows) ->
             val ch = byId[id] ?: return@mapNotNull null
             val p = rows.filter { now in it.startMs until it.stopMs }.maxByOrNull { it.startMs } ?: return@mapNotNull null
             if (isSport(p)) Entry(ch, p) else null
@@ -62,11 +71,35 @@ class SportsNow(
                 compareByDescending<Entry> { isLive(it.programme) }
                     .thenByDescending { e -> followed.any { it in e.programme.title.lowercase() || it in e.channel.name.lowercase() } }
                     .thenBy { it.programme.startMs },
-            )
+            ),
+        )
     }
 
+    /** Keeps what the scan found, so the next build of Inicio reads it instead of scanning again. */
+    private fun found(key: Key, now: Long, entries: List<Entry>): List<Entry> {
+        kept = Kept(key, now, entries)
+        return entries
+    }
+
+    private data class Key(
+        val sourceIds: List<Long>,
+        val cust: SectionCustomizations,
+        val shiftMinutes: Int,
+        val followed: Set<String>,
+    )
+
+    private class Kept(val key: Key, val at: Long, val entries: List<Entry>)
+
     companion object {
+        // Shared, not per instance: Inicio builds a new SportsNow for every build, so anything kept on the
+        // instance would be thrown away with it and the scan would run again regardless.
+        @Volatile
+        private var kept: Kept? = null
+
         private const val MAX_CHANNELS = 5_000
+
+        /** Long enough to cover a burst of builds, far shorter than any programme. */
+        private const val KEEP_MS = 30_000L
 
         private val SPORT_WORDS = listOf(
             "deport", "futbol", "baloncesto", "basket", "tenis", "golf", "motor", "motociclismo",

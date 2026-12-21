@@ -2387,7 +2387,7 @@
 1	log	core/src/main/java/tv/own/owntv/core/epg/EpgAutoMatcher.kt	applied=${applied.size} review=${review.size} withheld=$withheld
 1	log	core/src/main/java/tv/own/owntv/core/epg/EpgAutoMatcher.kt	channels=${channels.size} unmatched=${unmatched.size}
 1	log	core/src/main/java/tv/own/owntv/core/epg/EpgAutoMatcher.kt	epg_automatch candidates=${candidates.size} withProgrammes=${idsWithProgrammes.size}
-1	log	core/src/main/java/tv/own/owntv/core/epg/EpgAutoMatcher.kt	guide-match ${unmatched.size}/${channels.size}ch x${candidates.size}
+1	log	core/src/main/java/tv/own/owntv/core/epg/EpgAutoMatcher.kt	guide-match ${unmatched.size}/${waiting.size}of${channels.size}ch x${candidates.size}
 1	log	core/src/main/java/tv/own/owntv/core/epg/EpgAutoMatcher.kt	took=${SystemClock.elapsedRealtime() - startedAt}ms
 1	log	core/src/main/java/tv/own/owntv/core/epg/EpgAutoMatcher.kt	totalMs=${SystemClock.elapsedRealtime() - startedAt}
 1	empty	core/src/main/java/tv/own/owntv/core/epg/EpgDedupe.kt	\0

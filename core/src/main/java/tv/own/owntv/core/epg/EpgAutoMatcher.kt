@@ -55,6 +55,9 @@ class EpgAutoMatcher(
     private val guideCandidates: GuideCandidates,
 ) {
 
+    /** Where the last run stopped, so the next one carries on from there rather than over the same channels. */
+    private var resumeAt = 0
+
     /**
      * Match every channel of [playlistIds] that has no working guide.
      *
@@ -92,9 +95,23 @@ class EpgAutoMatcher(
             val prepared = prepareWithProgrammesFirst(candidates)
             // Narrow before scoring: the scan is channels × candidates, which is millions of
             // comparisons on a full lineup and minutes of spinner on TV silicon if it runs unfiltered.
-            val unmatched = channels.filter {
+            val waiting = channels.filter {
                 it.categoryId !in skipCategoryIds && needsMatch(it, cust, idsWithProgrammes) && (!strict || it.epgChannelId.isNullOrBlank())
             }
+            // glcn: as much as one run should take, and no more.
+            //
+            // The scan is channels x candidates even after the index narrows it, so what it costs is set by the
+            // size of the lineup -- and a lineup can be enormous. On a 14,000-channel one, 10,672 channels still
+            // wanted a guide and the run took 170 seconds, four cores busy the whole time, with every menu and
+            // every list stuttering around it. Nothing was broken; there was simply too much of it.
+            //
+            // So a run takes the next slice and stops. What it leaves, the run after it picks up, from where this
+            // one stopped: a lineup too big to finish in one go is matched over the next few starts instead of
+            // holding the box down for three minutes on each of them. The channels anyone actually watches sit at
+            // the top of their lists, so they are served first.
+            val from = if (resumeAt >= waiting.size) 0 else resumeAt
+            val unmatched = waiting.subList(from, minOf(from + MAX_PER_RUN, waiting.size))
+            resumeAt = if (from + unmatched.size >= waiting.size) 0 else from + unmatched.size
             val best = EpgMatcher.bestEpgMatchBulk(unmatched.map { it.matchName }, prepared)
 
             val applied = mutableListOf<Pair<String, String>>()
@@ -132,7 +149,7 @@ class EpgAutoMatcher(
             // many channels were scored, against how many guide channels, for how long -- there is nothing to tell
             // a slow scan from a slow download.
             tv.own.owntv.core.util.Perf.stamp(
-                "guide-match ${unmatched.size}/${channels.size}ch x${candidates.size} " +
+                "guide-match ${unmatched.size}/${waiting.size}of${channels.size}ch x${candidates.size} " +
                     "took=${SystemClock.elapsedRealtime() - startedAt}ms",
             )
             AutoMatchOutcome(
@@ -195,6 +212,13 @@ class EpgAutoMatcher(
     private companion object {
         /** Upper bound on channels scanned in one run. Matches what both apps already used. */
         const val MAX_CHANNELS = 20_000
+
+        /**
+         * How many channels one run scores. Around three thousand candidates -- a full guide -- this is a few
+         * seconds on TV silicon, which a start-up can carry; the lineups that need more get it over the runs
+         * that follow.
+         */
+        const val MAX_PER_RUN = 1_500
 
         /** glcn: how sure a match nobody asked for has to be. */
         const val STRICT_THRESHOLD = 0.97
