@@ -983,10 +983,22 @@ class BackupManager(
                 val takenProfileIds = deviceProfiles.map { it.id }.toMutableSet()
                 val takenNames = deviceProfiles.mapTo(HashSet()) { profileMatchKey(it.name) }
                 val syncedFrom = intoProfile?.let { syncedFileProfile(root, fileProfiles) }
+                // A device straight out of the box has no profile at all, so the only target local
+                // sync can name is -1, "nobody". Sync never creates profiles — it maps the far side's
+                // onto the active one — so every row would be written against a profile that does not
+                // exist, each foreign key to the profile table would reject it, and the one thing the
+                // screen could say is that something went wrong. Make it here instead, carrying the
+                // name it has on the device being copied from, and let the adoption below make it
+                // active. Its picture is left behind: that path belongs to the other device's storage.
+                val syncTargetMissing = intoProfile != null && deviceProfiles.none { it.id == intoProfile }
                 for (i in 0 until fileProfiles.length()) {
                     val incoming = profileFrom(fileProfiles.getJSONObject(i), unseal)
                     if (intoProfile != null) {
-                        if (incoming.id == syncedFrom) profileIdMap[incoming.id] = intoProfile
+                        if (incoming.id == syncedFrom) {
+                            profileIdMap[incoming.id] = if (!syncTargetMissing) intoProfile else
+                                profileDao.insert(incoming.copy(id = 0, avatarPath = null))
+                                    .also { profileToAdopt = it }
+                        }
                         continue
                     }
                     val choice = profileChoices[incoming.id] ?: ProfileRestoreChoice.Merge
