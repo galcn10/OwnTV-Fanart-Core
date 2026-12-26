@@ -9550,7 +9550,7 @@
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	decoder+vo
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	decoder-drops=${getPropertyString("decoder-frame-drop-count")}
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	decoder-drops=${m.getPropertyString("decoder-frame-drop-count")}
-4	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	decoder-frame-drop-count
+3	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	decoder-frame-drop-count
 2	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	default
 4	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	deinterlace
 2	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	deinterlace-active
@@ -10067,7 +10067,7 @@
 1	log	player-core/src/main/java/tv/own/owntv/player/SdPicture.kt	SD picture: learned '$name' ($lines lines)
 1	preference-key	player-core/src/main/java/tv/own/owntv/player/SdPicture.kt	channels
 1	preference-key	player-core/src/main/java/tv/own/owntv/player/SdPicture.kt	glcn_sd_picture
-1	technical	player-core/src/main/java/tv/own/owntv/player/SdPicture.kt	level_cap_v3
+1	preference-key	player-core/src/main/java/tv/own/owntv/player/SdPicture.kt	level_cap_v4
 1	technical	player-core/src/main/java/tv/own/owntv/player/SdPicture.kt	shaders/owntv-clean.hook
 1	technical	player-core/src/main/java/tv/own/owntv/player/SdPicture.kt	shaders/owntv-sharpen.hook
 1	file-path	player-core/src/main/java/tv/own/owntv/player/SdPicture.kt	shaders/ravu-lite-r3.hook

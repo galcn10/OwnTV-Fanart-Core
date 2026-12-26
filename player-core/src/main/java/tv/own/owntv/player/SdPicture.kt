@@ -37,7 +37,10 @@ object SdPicture {
     private const val SHADER_ASSET = "shaders/ravu-lite-r3.hook"
     private const val SHARPEN_ASSET = "shaders/owntv-sharpen.hook"
     private const val CLEAN_ASSET = "shaders/owntv-clean.hook"
-    private const val KEY_CAP = "level_cap_v3" // glcn: v3 — the levels changed (no 4), so every box starts afresh
+    // glcn: v4 — until now a level was spent on any dropped frame, the decoder's included, so a box that
+    // runs the chain well could be talked down to nothing by a few bad channels, for good. The counting is
+    // fairer now (output drops only, and twice before a level goes), so every box starts afresh.
+    private const val KEY_CAP = "level_cap_v4"
 
 
     private val names = java.util.Collections.synchronizedSet(LinkedHashSet<String>())

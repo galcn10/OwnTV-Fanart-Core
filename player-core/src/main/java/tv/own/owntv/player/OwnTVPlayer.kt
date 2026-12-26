@@ -632,6 +632,7 @@ class OwnTVPlayer(
         const val SD_WATCH_MS = 10_000L
         const val SD_WATCH_ROUNDS = 7
         const val SD_DROP_LIMIT = 25L           // glcn: dropped frames in SD_WATCH_MS that mean the box can't keep up
+        const val SD_BURSTS_BEFORE_STEP_DOWN = 2 // glcn: rounds over that limit before a level is spent
         const val DECODE_CHECK_MS = 4_000L         // wait before verifying video decode actually produces frames
         /** mpv giving up on the video output for a load ("Could not initialize video chain"). */
         val VIDEO_CHAIN_FAILED_RX = Regex("could not initialize video chain", RegexOption.IGNORE_CASE)
@@ -1105,16 +1106,27 @@ class OwnTVPlayer(
     private suspend fun sdFinish(gen: Int) {
         kotlinx.coroutines.delay(SD_SETTLE_MS)
         var last = -1L
+        var bursts = 0
         repeat(SD_WATCH_ROUNDS) {
             if (gen != loadGeneration || !item.sdPicture) return
-            val now = readOnMpv { m ->
-                (m.getPropertyInt("frame-drop-count") ?: 0).toLong() + (m.getPropertyInt("decoder-frame-drop-count") ?: 0)
-            } ?: return
-            if (_sdState.value == false) { last = -1L; kotlinx.coroutines.delay(SD_WATCH_MS); return@repeat }
+            // glcn: only the frames the output itself let go. The decoder's own count rises whenever the
+            // stream arrives late or broken, which on a live channel is the provider's doing and not the
+            // chain's — counting it had boxes that run the chain perfectly well lowering themselves over a
+            // bad channel, and the lowering is for good.
+            val now = readOnMpv { m -> (m.getPropertyInt("frame-drop-count") ?: 0).toLong() } ?: return
+            if (_sdState.value == false) { last = -1L; bursts = 0; kotlinx.coroutines.delay(SD_WATCH_MS); return@repeat }
             if (last >= 0 && now - last > SD_DROP_LIMIT) {
+                // One burst is a hiccup — a feed that stuttered, a reconnect. A box that really cannot hold
+                // the chain drops frames round after round, so it takes two before a level is spent.
+                if (++bursts < SD_BURSTS_BEFORE_STEP_DOWN) {
+                    last = now
+                    kotlinx.coroutines.delay(SD_WATCH_MS)
+                    return@repeat
+                }
                 if (!SdPicture.stepDown(now - last)) return
                 sdLevelChanged(gen)
                 last = -1L
+                bursts = 0
                 kotlinx.coroutines.delay(SD_SETTLE_MS)
                 return@repeat
             }
