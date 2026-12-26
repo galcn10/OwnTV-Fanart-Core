@@ -6,9 +6,9 @@ import java.time.Month
 
 /**
  * glcn: the season the app dresses up for, when the user turned seasonal touches on (Settings →
- * Appearance). Halloween is all of October, Christmas runs from 1 December to 6 January (Reyes
- * included), New Year's Eve takes over on the 31st from 18:00 to the small hours, Carnival covers
- * the weekend before Shrove Tuesday, and Valentine's the four days up to the 14th.
+ * Appearance). Halloween is all of October, Christmas runs from 1 December to 1 January, New Year's
+ * Eve takes over on the 31st from 18:00 to the small hours, Carnival covers the weekend before Shrove
+ * Tuesday, and Valentine's the four days up to the 14th.
  */
 enum class Season { NONE, HALLOWEEN, CHRISTMAS, NEW_YEAR, CARNIVAL, VALENTINE }
 
@@ -22,7 +22,7 @@ object Seasons {
             newYearsEve -> Season.NEW_YEAR
             d.month == Month.OCTOBER -> Season.HALLOWEEN
             d.month == Month.DECEMBER -> Season.CHRISTMAS
-            d.month == Month.JANUARY && d.dayOfMonth <= 6 -> Season.CHRISTMAS
+            d.month == Month.JANUARY && d.dayOfMonth == 1 -> Season.CHRISTMAS
             d.month == Month.FEBRUARY && d.dayOfMonth in 10..14 -> Season.VALENTINE
             isCarnival(d) -> Season.CARNIVAL
             else -> Season.NONE
