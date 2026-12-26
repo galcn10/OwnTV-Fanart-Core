@@ -5633,6 +5633,13 @@ class OwnTVPlayer(
             if (released) "mpv surface detached in ${android.os.SystemClock.elapsedRealtime() - t0}ms"
             else "mpv surface detach still queued after ${SURFACE_DETACH_WAIT_MS}ms — mpv core busy"
         )
+        // glcn: the surface dies the moment this returns. If mpv has not let go by then — its one worker
+        // still inside a load, which a 4K HDR film over the network can hold for several seconds, with the
+        // detach queued behind it — the core goes on drawing into memory that is being freed, and the app
+        // dies with a native crash instead of closing the film. Waiting longer only makes the stall longer:
+        // the detach cannot run until the load returns. Destroying the core is the one thing that frees it
+        // at once, because it aborts the pending I/O, and the next load builds a fresh one.
+        if (!released) hardReset()
     }
 
     // --- Audio Mode ---
