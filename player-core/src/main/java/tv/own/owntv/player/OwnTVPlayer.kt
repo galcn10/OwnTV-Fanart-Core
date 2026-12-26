@@ -4310,6 +4310,20 @@ class OwnTVPlayer(
             item.exoVodFallback = true // Exo owns VOD playback as an ENGINE — same HUD interception as fallback
             android.util.Log.i(TAG, "VOD starting on ExoPlayer (preferred engine setting)")
             _buffering.value = true
+            // glcn: Exo owns this item from here, so mpv must not be left holding the picture. The player
+            // screen hands the surface to mpv as soon as it composes, before any engine is chosen, and with
+            // no file of its own mpv will never draw on it — but at the end the surface cannot be freed
+            // until mpv lets go, behind whatever its one worker is doing, with the main thread blocked
+            // inside surfaceDestroyed waiting. That wait is what closed the app on the way out of a film.
+            // Handing the picture back now costs nothing and leaves nothing to wait for. A file still open
+            // takes the ordered handover below instead, which has a decoder to free as well.
+            if (initialized && mpvHasSurface && !mpvHasActiveFile.get()) {
+                mpvHasSurface = false
+                mpvAsync {
+                    setPropertyString("vo", "null")
+                    runCatching { this.detachSurface() }
+                }
+            }
             val surface = attachedSurface.takeUnless { localAudio }
             if (surface == null && !localAudio) {
                 // First open: the player screen's SurfaceView isn't composed yet — attachSurface flushes.
@@ -5641,6 +5655,10 @@ class OwnTVPlayer(
         if (exoActive) { exoEngine?.setSurface(null); return }
         if (!initialized) return
         val m = mpv ?: return
+        if (!mpvHasSurface) {
+            LiveDiagnosticsLog.event("mpv had already let the picture go")
+            return
+        }
         // The surface dies when this returns, so mpv must have let go of it first — but on the worker, in
         // order behind any attach (the native side holds one surface at a time and must not be raced),
         // with the main thread waiting for it.

@@ -9702,6 +9702,7 @@
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	mpv film frozen on its first frame twice (${load.currentHeightPx}p) — trying another way
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	mpv frames: est-vf-fps=${m.getPropertyString("estimated-vf-fps")}
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	mpv frozen check ($stage) · opened at ${watchdog.openedAtPos}ms · app clock ${_position.value}ms ·
+1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	mpv had already let the picture go
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	mpv hit EOF at $offset bytes opening a live .ts — checking what the response is
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	mpv live first position after ${now - l.loadStartTime}ms
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	mpv live mid-play reconnects exhausted ($MAX_LIVE_RECONNECTS) — surfacing error
@@ -9740,7 +9741,7 @@
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	no-video (mpv, Live) — reconnect budget exhausted, surfacing error
 4	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	none
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	nonref
-6	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	null
+7	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	null
 4	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	off
 2	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	on
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	on2 vp8
@@ -9871,7 +9872,7 @@
 1	mime	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	video/wvc1
 1	mime	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	video/x-vnd.on2.vp8
 1	mime	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	video/x-vnd.on2.vp9
-12	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	vo
+13	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	vo
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	vo-configured
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	vo-configured=${getPropertyString("vo-configured")} vf=${getPropertyString("vf") ?: ""}
 2	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	vo-delayed-frame-count
