@@ -22,6 +22,10 @@ import android.content.Context
  * A channel is known as SD by its name ("… SD") or because it was seen at that size before; what it was seen at is
  * remembered by channel name — a live URL carries tokens that change, a name does not. Nothing to switch on: it only
  * ever applies to pictures this small, where the GPU has room to spare.
+ *
+ * Films of the same size (a DVD rip, say) take the same chain, minus the deinterlacing. They are known by the height
+ * on their technical sheet rather than by a name, which is surer; a film whose HDR is passing through to the screen
+ * untouched never takes it, because that has to stay on the direct surface.
  */
 object SdPicture {
     /** Height at or under which a picture is standard definition (PAL 576, NTSC 480). */

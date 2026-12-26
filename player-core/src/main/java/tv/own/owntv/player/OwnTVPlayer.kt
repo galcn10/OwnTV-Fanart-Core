@@ -1062,6 +1062,13 @@ class OwnTVPlayer(
         return MediaProbe.isHdr(sheet)
     }
 
+    /**
+     * glcn: the picture's height from the file's technical sheet ([MediaProbe]), or null when there is
+     * no sheet — live and catch-up have none, and a film has none until its header has been read.
+     */
+    private fun sheetHeight(meta: MediaMeta): Int? =
+        meta.contentKey?.let { MediaProbe.sheet(it) }?.video?.height?.takeIf { it > 0 }
+
     /** Apply vo/hwdec for the current render path (also safe live — mpv reinits decoder/output). */
     private fun MpvCore.applyRenderConfig() {
         setPropertyString("hwdec", targetHwdec())
@@ -4138,7 +4145,15 @@ class OwnTVPlayer(
             // software at 50 fields a second). The copy rung stays in the rescue ladder behind it.
             // glcn: an SD live channel opens on the copy path, so mpv can work on its picture (see [SdPicture]);
             // and an HDR film on a screen that does not show HDR, so mpv tone-maps it.
-            val sdPicture = isLive && !isArchive && SdPicture.level() > 0 && SdPicture.applies(meta.title) && !wantSoftware && !glUnsupported && hwDecoding
+            // glcn: a film as small as these channels gets the same chain. A DVD rip stretched over a
+            // 4K panel is the worst upscale in the app, and at that size the GPU has the same room to
+            // spare as it does live. A channel is known by its name (a live URL's tokens change); a film
+            // by the height on its technical sheet, which is the surer of the two. Never while HDR is
+            // passing through to the screen untouched: that must stay on the direct surface.
+            val smallFilm = !isLive && !isArchive && (sheetHeight(meta) ?: 0) in 1..SdPicture.MAX_HEIGHT &&
+                !((sheetHdr(meta, isLive, isArchive) ?: meta.hdr) && displayShowsHdr())
+            val sdPicture = (if (isLive) !isArchive && SdPicture.applies(meta.title) else smallFilm) &&
+                SdPicture.level() > 0 && !wantSoftware && !glUnsupported && hwDecoding
             val wantCopy = (sdPicture || ((sheetHdr(meta, isLive, isArchive) ?: meta.hdr) && !isLive && !displayShowsHdr())) && !wantSoftware && !glUnsupported && hwDecoding
             val needReconfig = item.forceSoftwareThisLoad != wantSoftware || item.ccSoftwareOverride ||
                 item.forceCopyThisLoad != wantCopy || item.sdPicture != sdPicture
