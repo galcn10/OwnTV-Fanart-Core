@@ -23,13 +23,22 @@ import android.content.Context
  * remembered by channel name — a live URL carries tokens that change, a name does not. Nothing to switch on: it only
  * ever applies to pictures this small, where the GPU has room to spare.
  *
- * Films of the same size (a DVD rip, say) take the same chain, minus the deinterlacing. They are known by the height
- * on their technical sheet rather than by a name, which is surer; a film whose HDR is passing through to the screen
- * untouched never takes it, because that has to stay on the direct surface.
+ * Films take the same chain, minus the deinterlacing, up to [MAX_FILM_HEIGHT] rather than [MAX_HEIGHT]: a 1080 film
+ * on a 4K panel is still being stretched, and a film arrives at a steady rate where a channel's bitrate wanders. They
+ * are known by the height on their technical sheet rather than by a name, which is surer; a film whose HDR is passing
+ * through to the screen untouched never takes it, because that has to stay on the direct surface.
  */
 object SdPicture {
     /** Height at or under which a picture is standard definition (PAL 576, NTSC 480). */
     const val MAX_HEIGHT = 576
+
+    /**
+     * Height at or under which a film takes the chain. Higher than [MAX_HEIGHT], which governs live: a
+     * 1080 film on a 4K panel is still being stretched, and the upscaler earns its keep there. Live stays
+     * where it was — a channel's bitrate wanders, and the chain costs more than it gives at that size.
+     * Above this nothing is gained: a 4K picture is not being scaled up at all.
+     */
+    const val MAX_FILM_HEIGHT = 1080
 
     private const val PREFS = "glcn_sd_picture"
     private const val KEY = "channels"

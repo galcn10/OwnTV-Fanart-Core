@@ -4157,12 +4157,12 @@ class OwnTVPlayer(
             // software at 50 fields a second). The copy rung stays in the rescue ladder behind it.
             // glcn: an SD live channel opens on the copy path, so mpv can work on its picture (see [SdPicture]);
             // and an HDR film on a screen that does not show HDR, so mpv tone-maps it.
-            // glcn: a film as small as these channels gets the same chain. A DVD rip stretched over a
-            // 4K panel is the worst upscale in the app, and at that size the GPU has the same room to
-            // spare as it does live. A channel is known by its name (a live URL's tokens change); a film
-            // by the height on its technical sheet, which is the surer of the two. Never while HDR is
+            // glcn: films take the same chain, up to 1080. A DVD rip stretched over a
+            // 4K panel is the worst upscale in the app, and a 1080 one is still being stretched. Live keeps
+            // the lower ceiling: a channel's bitrate wanders. A channel is known by its name (a live URL's
+            // tokens change); a film by the height on its sheet, which is surer. Never while HDR is
             // passing through to the screen untouched: that must stay on the direct surface.
-            val smallFilm = !isLive && !isArchive && (sheetHeight(meta) ?: 0) in 1..SdPicture.MAX_HEIGHT &&
+            val smallFilm = !isLive && !isArchive && (sheetHeight(meta) ?: 0) in 1..SdPicture.MAX_FILM_HEIGHT &&
                 !((sheetHdr(meta, isLive, isArchive) ?: meta.hdr) && displayShowsHdr())
             val sdPicture = (if (isLive) !isArchive && SdPicture.applies(meta.title) else smallFilm) &&
                 SdPicture.level() > 0 && !wantSoftware && !glUnsupported && hwDecoding
