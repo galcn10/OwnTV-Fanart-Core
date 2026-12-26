@@ -548,6 +548,9 @@ class OwnTVPlayer(
          *  core it gives up rather than freezing the UI towards an ANR. */
         private const val SURFACE_DETACH_WAIT_MS = 2_500L
 
+        /** glcn: how long the surface teardown waits for a core it had to destroy to really be gone. */
+        private const val MPV_DESTROY_WAIT_MS = 1_500L
+
         /** Ceiling on mpv's playback wake lock — far past any film, so it only ever ends a lock whose
          *  release went missing (see [holdPlaybackLocks]). */
         private const val PLAYBACK_WAKE_LOCK_BACKSTOP_MS = 12 * 60 * 60 * 1000L
@@ -5292,7 +5295,12 @@ class OwnTVPlayer(
         hardReset()
     }
 
-    private fun hardReset() {
+    /**
+     * [awaitDestroyMs] > 0 holds the caller until the old core is really gone (bounded). Only the surface
+     * teardown needs that: the picture it hands back is freed the moment it returns, so a core still alive
+     * would go on drawing into memory that no longer belongs to it.
+     */
+    private fun hardReset(awaitDestroyMs: Long = 0L) {
         val oldMpv = mpv
         mpv = null
         initialized = false
@@ -5305,6 +5313,7 @@ class OwnTVPlayer(
         pendingStopEndFiles.reset()
         // Destroy on a dedicated thread — mpvExecutor is blocked, so we CAN'T use mpvAsync here.
         // destroy() aborts the stuck HTTP read synchronously, freeing the core.
+        val destroyed = CountDownLatch(1)
         Thread({
             runCatching {
                 oldMpv?.let {
@@ -5313,8 +5322,16 @@ class OwnTVPlayer(
                     it.destroy()
                 }
             }
+            destroyed.countDown()
             android.util.Log.i(TAG, "hardReset: old mpv instance destroyed — core unblocked")
         }, "owntv-mpv-destroy").start()
+        if (awaitDestroyMs > 0) {
+            val freed = destroyed.await(awaitDestroyMs, TimeUnit.MILLISECONDS)
+            LiveDiagnosticsLog.event(
+                if (freed) "mpv core destroyed — picture let go"
+                else "mpv core still alive after ${awaitDestroyMs}ms — picture freed under it",
+            )
+        }
         // Force the UI to recreate the SurfaceView, so the fresh mpv instance gets a clean decoder binding
         // (the old MediaCodec was left dirty by the abort — a back-to-back 4K load on the same Surface
         // would throw Realtek 0x80001000).
@@ -5651,7 +5668,7 @@ class OwnTVPlayer(
         // dies with a native crash instead of closing the film. Waiting longer only makes the stall longer:
         // the detach cannot run until the load returns. Destroying the core is the one thing that frees it
         // at once, because it aborts the pending I/O, and the next load builds a fresh one.
-        if (!released) hardReset()
+        if (!released) hardReset(MPV_DESTROY_WAIT_MS)
     }
 
     // --- Audio Mode ---
